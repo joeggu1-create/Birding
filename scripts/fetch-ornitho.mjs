@@ -1,17 +1,21 @@
-// Holt die öffentlichen Meldungen von ornitho.ch (Schweiz) und schreibt data/orn.json.
+// Holt die öffentlichen Meldungen von ornitho.ch (Schweiz) und speichert sie geschützt in Firestore (Sammlung "orn", ein Dokument pro Tag).
 // Läuft täglich über GitHub Actions. Nur für den persönlichen Gebrauch, ohne Beobachternamen.
-// Aufruf: node scripts/fetch-ornitho.mjs [Tage]   (Standard: 2 Tage holen, ältere Tage bis 15 Tage behalten)
-import fs from 'node:fs';
+// Aufruf: node scripts/fetch-ornitho.mjs [Tage]   (Standard: 2 Tage holen; Tage älter als 15 werden gelöscht)
+// Benötigt die Umgebungsvariable FIREBASE_SERVICE_ACCOUNT (Inhalt der Dienstkonto-JSON-Datei, als GitHub-Secret).
+import admin from 'firebase-admin';
 
 const DAYS = Math.min(15, Math.max(1, parseInt(process.argv[2] || process.env.DAYS || '2', 10)));
 const KEEP = 15;
-const OUT = 'data/orn.json';
 const UA = 'Mozilla/5.0 (private Birding-App, 1x taeglich)';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const zh = d => new Date(d).toLocaleDateString('sv-SE', { timeZone: 'Europe/Zurich' });
 const todayISO = zh(Date.now());
 const [Y, M, D] = todayISO.split('-');
 const RAR = { verycommon: 5, common: 4, unusual: 3, rare: 2, veryrare: 1, never: 0 };
+
+if (!process.env.FIREBASE_SERVICE_ACCOUNT) { console.error('FIREBASE_SERVICE_ACCOUNT fehlt (GitHub-Secret einrichten, siehe Anleitung).'); process.exit(1) }
+admin.initializeApp({ credential: admin.credential.cert(JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT)) });
+const db = admin.firestore();
 
 let cookie = '';
 async function get(url) {
@@ -51,30 +55,27 @@ for (; page <= 1200; page++) {
   await sleep(400);
 }
 console.log(`Seiten: ${page - 1}, Meldungen: ${rows.length}, Tage: ${DAYS}`);
-if (!rows.length) { console.log('Keine Meldungen erhalten – Datei bleibt unverändert.'); process.exit(0) }
+if (!rows.length) { console.log('Keine Meldungen erhalten – nichts geändert.'); process.exit(0) }
 
-// Alte Daten behalten (Tage, die jetzt nicht neu geholt wurden), bis 15 Tage zurück
-const fetchedDays = new Set(rows.map(r => r.d));
-const oldest = zh(Date.now() - (KEEP - 1) * 864e5);
-try {
-  const old = JSON.parse(fs.readFileSync(OUT, 'utf8'));
-  for (const p of old.pl || []) {
-    const [d, o, a, b, s] = p;
-    if (d < oldest || fetchedDays.has(d) || d >= zh(Date.now() - (DAYS - 1) * 864e5)) continue;
-    for (const e of s) { const [i, c] = Array.isArray(e) ? e : [e, '']; const sp = old.sp[i]; if (sp) rows.push({ d, o, a, b, n: sp[0], l: sp[1], r: sp[2], c }) }
+// Pro Tag ein kompaktes Dokument: Artenliste + Orte mit Artindex (als JSON-Text)
+const at = new Date().toISOString();
+const byDay = {};
+for (const r of rows) (byDay[r.d] = byDay[r.d] || []).push(r);
+for (const [day, list] of Object.entries(byDay)) {
+  const sp = [], si = {}, pl = {};
+  for (const r of list) {
+    const k = r.l + '|' + r.n;
+    if (si[k] == null) { si[k] = sp.length; sp.push([r.n, r.l, r.r]) }
+    const pk = r.o + '|' + r.a + '|' + r.b;
+    (pl[pk] = pl[pk] || [r.d, r.o, r.a, r.b, []])[4].push(r.c && r.c !== '1' ? [si[k], r.c] : si[k]);
   }
-} catch (e) { /* erste Ausführung */ }
-
-// Kompakt speichern: Artenliste + Orte mit Artindex
-const sp = [], si = {}, pl = {};
-for (const r of rows) {
-  const k = r.l + '|' + r.n;
-  if (si[k] == null) { si[k] = sp.length; sp.push([r.n, r.l, r.r]) }
-  const pk = r.d + '|' + r.o;
-  (pl[pk] = pl[pk] || [r.d, r.o, r.a, r.b, []])[4].push(r.c && r.c !== '1' ? [si[k], r.c] : si[k]);
+  const json = JSON.stringify({ sp, pl: Object.values(pl) });
+  await db.collection('orn').doc(day).set({ d: day, at, json });
+  console.log(`${day}: ${Object.keys(pl).length} Orte, ${sp.length} Arten, ${(json.length / 1024).toFixed(0)} KB`);
 }
-const days = [...new Set(rows.map(r => r.d))].sort();
-const out = { v: 1, from: days[0], to: days[days.length - 1], at: new Date().toISOString(), sp, pl: Object.values(pl) };
-fs.mkdirSync('data', { recursive: true });
-fs.writeFileSync(OUT, JSON.stringify(out));
-console.log(`Gespeichert: ${out.pl.length} Orte, ${sp.length} Arten, ${out.from} bis ${out.to}`);
+
+// Alte Tage löschen
+const oldest = zh(Date.now() - (KEEP - 1) * 864e5);
+const all = await db.collection('orn').get();
+for (const doc of all.docs) if (doc.id < oldest) { await doc.ref.delete(); console.log('gelöscht:', doc.id) }
+console.log('Fertig.');
