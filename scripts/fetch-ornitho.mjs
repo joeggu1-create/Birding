@@ -32,9 +32,16 @@ const base = 'https://www.ornitho.ch/index.php?m_id=1351&content=observations_by
   + '&sp_FChoice=list&sp_FGraphFormat=auto&sp_FMapFormat=none&sp_FDisplay=DATE_PLACE_SPECIES&sp_FOrder=ALPHA&sp_FOrderListSpecies=ALPHA'
   + '&sp_FListSpeciesChoice=DATA&sp_FOrderSynth=ALPHA&sp_FGraphChoice=DATA&sp_DFormat=DESC&sp_FAltScale=250&sp_FAltChoice=DATA&sp_FExportFormat=XLS&txid=1&mp_current_page=';
 
-// Sitzung starten wie im Browser
-await get('https://www.ornitho.ch/index.php?m_id=1&langu=de');
-await get(`https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${DAYS}`);
+// Sitzung starten wie im Browser (mit Diagnose-Ausgabe)
+for (const u of ['https://www.ornitho.ch/index.php?m_id=1&langu=de', `https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${DAYS}`]) {
+  try { const r = await get(u); console.log('Diagnose', r.status, r.headers.get('content-type'), u.replace('https://www.ornitho.ch', '')) }
+  catch (e) { console.log('Diagnose Fehler', String(e), u) }
+}
+try {
+  const r = await get(base + '1'); const t = await r.text();
+  console.log('Diagnose Seite 1:', r.status, r.headers.get('content-type'), 'Länge', t.length);
+  console.log('Diagnose Anfang:', t.slice(0, 300).replace(/\s+/g, ' '));
+} catch (e) { console.log('Diagnose Seite 1 Fehler:', String(e)) }
 
 const rows = [];
 let page = 1;
