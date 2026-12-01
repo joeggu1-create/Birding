@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
 import { firebaseConfig } from "./config.js";
 
@@ -44,7 +44,7 @@ onAuthStateChanged(auth, user => {
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; render() }));
   unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') renderSights() }));
   unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/main`), d => { const v = d.data && d.data(); if (v) { S = cleanS(v); try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (e) {} if (view === 'info') renderInfo() } }, () => {}));
-  render(); setView(location.hash.slice(1) || S.start);
+  render(); setView(location.hash.slice(1) || S.start); loadOrn();
 });
 function note(t) { $('#note').textContent = t }
 
@@ -226,10 +226,16 @@ $('#sList').addEventListener('click', async e => { const b = e.target.closest('b
 const RAR = ['nie beobachtet', 'sehr selten', 'selten', 'wenig häufig', 'häufig', 'sehr häufig'];
 function photoName(n) { const sp = spByName(n); return sp && photos[sp.id] ? 2 : sp ? 1 : 0 }
 async function loadOrn() {
-  try { const o = await (await fetch('data/orn.json?' + Date.now())).json();
-    if (!o || !Array.isArray(o.sp) || !Array.isArray(o.pl)) throw 0;
-    const sp = o.sp.map(x => ({ n: str(x[0]), l: str(x[1]), r: typeof x[2] === 'number' ? x[2] : 9 }));
-    const pl = o.pl.filter(p => Array.isArray(p) && typeof p[2] === 'number' && typeof p[3] === 'number' && Array.isArray(p[4])).map(p => {
+  try { const snap = await getDocs(collection(fs, 'orn'));
+    const sp = [], si = {}, raw = []; let atMax = '';
+    snap.forEach(d => { const v = d.data(); if (!v || typeof v.json !== 'string') return; if (str(v.at) > atMax) atMax = str(v.at);
+      let o; try { o = JSON.parse(v.json) } catch (e) { return }
+      if (!Array.isArray(o.sp) || !Array.isArray(o.pl)) return;
+      const map = o.sp.map(x => { const k = str(x[1]) + '|' + str(x[0]); if (si[k] == null) { si[k] = sp.length; sp.push({ n: str(x[0]), l: str(x[1]), r: typeof x[2] === 'number' ? x[2] : 9 }) } return si[k] });
+      for (const p of o.pl) if (Array.isArray(p) && Array.isArray(p[4])) raw.push([p[0], p[1], p[2], p[3], p[4].map(e => Array.isArray(e) ? [map[e[0]], e[1]] : map[e])]) });
+    if (!raw.length) throw 0;
+    const days = raw.map(p => str(p[0])).sort(), o = { at: atMax, from: days[0], to: days[days.length - 1] };
+    const pl = raw.filter(p => Array.isArray(p) && typeof p[2] === 'number' && typeof p[3] === 'number' && Array.isArray(p[4])).map(p => {
       const o2 = str(p[1]), m = o2.match(/\(([A-Z]{2})\)\s*$/);
       return { d: str(p[0]), o: o2, kt: m ? m[1] : '', a: p[2], b: p[3], s: p[4].map(e => Array.isArray(e) ? { i: e[0], c: str(e[1]) } : { i: e, c: '' }).filter(e => sp[e.i]) } });
     ORN = { at: str(o.at), from: str(o.from), to: str(o.to), sp, pl };
@@ -384,7 +390,7 @@ try { if (localStorage.getItem('oMode') === 'map') oMode = 'map' } catch (e) {}
 /* ---------- Start ---------- */
 (async () => {
   try { BASE = await (await fetch('data/arten.json')).json() } catch (e) { BASE = [] }
-  render(); loadOrn();
+  render();
   if (firebaseConfig.apiKey.startsWith('HIER')) { $('#login').hidden = false; $('#lErr').textContent = 'Firebase ist noch nicht eingerichtet: Bitte config.js ausfüllen (siehe Anleitung).' }
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});

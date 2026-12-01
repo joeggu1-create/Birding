@@ -1,9 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Jede Person sieht und ändert nur ihre eigenen Daten.
+    // NUR DU: Ersetze DEINE_UID (2x) durch deine Benutzer-ID aus Firebase → Authentication → Nutzer.
+    function istJoel() { return request.auth != null && request.auth.uid == "DEINE_UID"; }
+
+    // Deine Fotos, Sichtungen, Einstellungen
     match /users/{uid}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, write: if istJoel() && request.auth.uid == uid;
+    }
+    // ornitho-Meldungen: nur lesen (geschrieben wird vom täglichen Abruf über das Dienstkonto)
+    match /orn/{tag} {
+      allow read: if istJoel();
+      allow write: if false;
     }
   }
 }

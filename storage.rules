@@ -1,11 +1,10 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Eigene Fotos: nur die angemeldete Person selbst, Bilder bis 40 MB.
+    // NUR DU: Ersetze DEINE_UID durch deine Benutzer-ID aus Firebase → Authentication → Nutzer.
     match /users/{uid}/{allPaths=**} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
+      allow read, delete: if request.auth != null && request.auth.uid == uid && uid == "DEINE_UID";
+      allow create, update: if request.auth != null && request.auth.uid == uid && uid == "DEINE_UID"
                             && request.resource.size < 40 * 1024 * 1024
                             && request.resource.contentType.matches('image/.*');
     }
