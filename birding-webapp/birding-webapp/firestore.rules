@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // NUR JOEL: Zugriff nur für diese Benutzer-ID.
+    function istJoel() { return request.auth != null && request.auth.uid == "ZwuDYbEiMcTqGhxn3CSC61RVmQD3"; }
+
+    // Deine Fotos, Sichtungen, Einstellungen
+    match /users/{uid}/{document=**} {
+      allow read, write: if istJoel() && request.auth.uid == uid;
+    }
+    // ornitho-Meldungen: von dir über «Birding holen» importiert
+    match /orn/{tag} {
+      allow read, write: if istJoel();
+    }
+  }
+}
