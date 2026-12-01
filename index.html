@@ -48,6 +48,26 @@
   <div class="svin">
     <div class="orn">
       <div class="ihead"><h2 style="font-size:26px">Was ist los?</h2><button class="btn" id="iSetBtn" aria-expanded="false">⚙ Einstellungen</button></div>
+      <div class="imp">
+        <button class="btn pri" type="button" id="iFetch">Meldungen von ornitho.ch holen</button>
+        <p class="sm" id="iImp"></p>
+        <details class="idet"><summary>Daten einfügen (iPhone)</summary>
+          <p class="sm">Nach «Kopieren» auf ornitho.ch hier hineintippen, «Einsetzen» wählen und übernehmen.</p>
+          <textarea id="iPaste" rows="3" placeholder="Hier einfügen …"></textarea>
+          <div class="row"><button class="btn" type="button" id="iPasteGo">Übernehmen</button></div>
+        </details>
+        <details class="idet"><summary>Einmalig: Lesezeichen «Birding holen» einrichten</summary>
+          <p><b>Computer:</b> Ziehe diesen Knopf mit der Maus in deine Lesezeichenleiste:<br>
+            <a class="btn pri bm" id="bmLink" href="#">Birding holen</a></p>
+          <p><b>iPhone (Safari):</b></p>
+          <ol class="sm">
+            <li><button class="btn" type="button" id="bmCopy">Code kopieren</button></li>
+            <li>In Safari irgendeine Seite als Lesezeichen sichern (Teilen → «Lesezeichen hinzufügen»).</li>
+            <li>Lesezeichen öffnen → «Bearbeiten» → Lesezeichen antippen → Name «Birding holen», bei der Adresse alles löschen und den kopierten Code einsetzen → «Fertig».</li>
+          </ol>
+          <p class="sm"><b>So holst du Meldungen:</b> Oben «Meldungen von ornitho.ch holen» → ornitho.ch öffnet sich → dort das Lesezeichen «Birding holen» antippen → warten. Am Computer kommen die Daten automatisch hierher; auf dem iPhone «Kopieren» → zurück in die App → «Daten einfügen».</p>
+        </details>
+      </div>
       <p class="sm" id="iSum"></p>
       <form id="iSet" class="iset" hidden>
         <fieldset><legend>Kantone</legend>

@@ -1,10 +1,10 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // NUR DU: Ersetze DEINE_UID durch deine Benutzer-ID aus Firebase → Authentication → Nutzer.
+    // NUR JOEL: Zugriff nur für diese Benutzer-ID.
     match /users/{uid}/{allPaths=**} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid && uid == "DEINE_UID";
-      allow create, update: if request.auth != null && request.auth.uid == uid && uid == "DEINE_UID"
+      allow read, delete: if request.auth != null && request.auth.uid == uid && uid == "ZwuDYbEiMcTqGhxn3CSC61RVmQD3";
+      allow create, update: if request.auth != null && request.auth.uid == uid && uid == "ZwuDYbEiMcTqGhxn3CSC61RVmQD3"
                             && request.resource.size < 40 * 1024 * 1024
                             && request.resource.contentType.matches('image/.*');
     }

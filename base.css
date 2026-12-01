@@ -165,3 +165,11 @@ h1,h2,.count b{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spa
 .isp .pls{padding:0 16px 14px;display:grid;gap:8px}
 .isp .pl{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px}
 .isp .pl .btn{height:38px;font-size:14px;padding:0 12px}
+/* Import */
+.imp{display:grid;gap:8px;margin:12px 0 4px}
+.imp #iFetch{justify-self:start}
+.idet{border:1px solid var(--line);border-radius:12px;padding:10px 14px;background:var(--bg)}
+.idet summary{cursor:pointer;font-weight:600}
+.idet textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;font-size:14px;background:var(--card);color:var(--ink)}
+.idet ol{padding-left:20px;display:grid;gap:6px}
+.bm{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px;cursor:grab}

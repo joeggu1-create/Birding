@@ -4,7 +4,7 @@ Diese Anleitung führt dich einmalig durch die Einrichtung. Rechne mit etwa 30�
 Am Ende hast du eine App auf dem iPhone-Home-Bildschirm mit:
 
 - deiner Fotoliste (200 Arten, Fotos in Originalqualität, mehrere pro Art)
-- den aktuellen ornitho.ch-Meldungen (2, 5 oder 15 Tage), täglich automatisch aktualisiert und nur für dich sichtbar
+- den aktuellen ornitho.ch-Meldungen (2, 5 oder 15 Tage), bei Bedarf per Knopfdruck geholt und nur für dich sichtbar
 - der offiziellen swisstopo-Landeskarte und Luftbildern, beliebig zoombar
 - Login – nur du hast Zugriff
 
@@ -57,19 +57,21 @@ Du brauchst: ein GitHub-Konto (gratis) und ein Google-Konto für Firebase (Kredi
 Ab jetzt kann sich niemand mehr registrieren, und selbst ein fremdes Konto hätte keinen Zugriff auf deine Fotos, Sichtungen oder Meldungen.
 Die Adresse der Seite ist zwar öffentlich, Fremde sehen aber nur die Login-Seite.
 
-## 5. Automatische ornitho-Meldungen (geschützt)
+## 5. ornitho-Meldungen holen (bei Bedarf)
 
-Die Meldungen werden täglich in deine Firebase-Datenbank geschrieben – nicht öffentlich auf GitHub.
+ornitho.ch sperrt automatische Abrufe von Servern. Deshalb holst du die Meldungen bei Bedarf selbst über deinen Browser –
+mit einem Lesezeichen «Birding holen». Es holt nur, was du im Info-Tab eingestellt hast (Kantone, Seltenheit, Tage).
 
-1. **Schlüssel erstellen:** Firebase → Zahnrad → **Projekteinstellungen → Dienstkonten** → **Neuen privaten Schlüssel generieren** → es wird eine JSON-Datei heruntergeladen.
-2. **Schlüssel bei GitHub hinterlegen:** Repository → **Settings → Secrets and variables → Actions** → **New repository secret**
-   - Name: `FIREBASE_SERVICE_ACCOUNT`
-   - Secret: den **ganzen Inhalt** der JSON-Datei (mit dem Windows-Editor öffnen, alles kopieren) → **Add secret**.
-3. **Die heruntergeladene JSON-Datei danach löschen.** Sie ist ein Generalschlüssel zu deinem Firebase-Projekt; gib sie nie weiter und lade sie nie ins Repository hoch.
-4. Reiter **Actions** → **ornitho-Meldungen aktualisieren** → **Run workflow** → bei *Tage* `15` → **Run workflow**.
-   Der erste Lauf dauert einige Minuten. Danach läuft er jeden Morgen automatisch.
+**Einmalig einrichten** (App → Tab «Info» → «Einmalig: Lesezeichen «Birding holen» einrichten»):
+- Computer: den Knopf «Birding holen» mit der Maus in die Lesezeichenleiste ziehen.
+- iPhone: «Code kopieren» → in Safari irgendeine Seite als Lesezeichen sichern → Lesezeichen bearbeiten: Name «Birding holen», Adresse durch den kopierten Code ersetzen.
 
-> Bitte den Abruf nicht häufiger als einmal täglich laufen lassen. Die Daten gehören den Beobachterinnen und Beobachtern sowie der Vogelwarte; die App ist nur für deinen privaten Gebrauch.
+**Meldungen holen:**
+1. App → «Info» → **«Meldungen von ornitho.ch holen»** → ornitho.ch öffnet sich.
+2. Dort das Lesezeichen **«Birding holen»** antippen und kurz warten.
+3. Computer: Die Daten kommen automatisch in die App. iPhone: «Kopieren» → zurück in die App → «Daten einfügen» → «Übernehmen».
+
+> Bitte nur bei Bedarf verwenden und nicht im Minutentakt. Die Daten gehören den Beobachterinnen und Beobachtern sowie der Vogelwarte; die App ist nur für deinen privaten Gebrauch.
 
 ## 6. Auf dem iPhone installieren
 
@@ -81,4 +83,4 @@ Die Meldungen werden täglich in deine Firebase-Datenbank geschrieben – nicht 
 - **«Firebase ist noch nicht eingerichtet»** → `config.js` ist noch nicht ausgefüllt (Schritt 3.8).
 - **Login geht nicht** → Domain `joeggu1-create.github.io` bei den autorisierten Domains eingetragen? (Schritt 3.4)
 - **Fotos laden nicht hoch / nichts sichtbar** → Regeln mit deiner UID veröffentlicht? (Schritt 4)
-- **Keine Meldungen** → Reiter *Actions* öffnen und den letzten Lauf anschauen. Fehlt der Schlüssel, steht dort «FIREBASE_SERVICE_ACCOUNT fehlt».
+- **Keine Meldungen** → Im Info-Tab «Meldungen von ornitho.ch holen» und dort das Lesezeichen antippen (Schritt 5).

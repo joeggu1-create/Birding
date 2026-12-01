@@ -18,7 +18,7 @@ const today = () => new Date().toLocaleDateString('sv-SE');
 
 let BASE = [], uid = null, unsubs = [];
 let photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = null, sel = null, busy = false, view = 'fotos';
-let ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
+let ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
 
 /* ---------- Login ---------- */
 const AERR = {'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'Kein Konto mit dieser E-Mail.','auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.'};
@@ -244,8 +244,8 @@ async function loadOrn() {
     try { const k = localStorage.getItem('oKt'); if (k && kts.includes(k)) $('#oKt').value = k } catch (e) {}
     const at = ORN.at ? new Date(ORN.at) : null;
     $('#oStand').textContent = `Daten vom ${fmtDay(ORN.from)} bis ${fmtDay(ORN.to)} · aktualisiert ${at ? at.toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'unbekannt'}`;
-    renderOrn(); renderInfo();
-  } catch (e) { $('#oStand').textContent = 'Noch keine Meldungen geladen.' }
+    ornNone = false; renderOrn(); renderInfo();
+  } catch (e) { ORN = null; ornNone = true; $('#oStand').textContent = 'Noch keine Meldungen geholt – im Tab «Info» auf «Meldungen von ornitho.ch holen» tippen.'; $('#oList').innerHTML = ''; $('#oCount').textContent = ''; renderInfo() }
 }
 function placeCard(p) { const u = gmaps(p.a, p.b), t = topo(p.a, p.b);
   return `<article class="si"><div class="sh"><b>${esc(p.o)}</b></div>
@@ -322,7 +322,7 @@ function fillSettings() {
 function renderInfo() {
   const ktTxt = S.kt.length === KTS.length ? 'ganze Schweiz' : S.kt.length ? S.kt.join(', ') : 'keine Kantone gewählt';
   const rTxt = S.rar === 2 ? 'nur seltene Arten' : S.rar === 3 ? 'wenig häufige und seltene Arten' : 'alle Arten';
-  if (!ORN) { $('#iSum').textContent = 'Lade Meldungen …'; return }
+  if (!ORN) { $('#iSum').textContent = ornNone ? 'Noch keine Meldungen geholt. Tippe oben auf «Meldungen von ornitho.ch holen».' : 'Lade Meldungen …'; $('#iList').innerHTML = ''; $('#iNone2').hidden = true; return }
   const cut = new Date(Date.now() - (S.days - 1) * 864e5).toLocaleDateString('sv-SE'), kset = new Set(S.kt);
   const by = new Map();
   for (const p of ORN.pl) {
@@ -332,7 +332,8 @@ function renderInfo() {
   }
   const list = [...by.entries()].map(([i, v]) => ({ i, ...v, last: v.pls.reduce((m, p) => p.d > m ? p.d : m, '') }))
     .sort((a, b) => a.sp.r - b.sp.r || b.last.localeCompare(a.last) || b.pls.length - a.pls.length);
-  $('#iSum').textContent = `${list.length} Arten · letzte ${S.days} Tage · ${rTxt} · ${ktTxt}`;
+  const geholt = ORN.at ? new Date(ORN.at).toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+  $('#iSum').textContent = `${list.length} Arten · letzte ${S.days} Tage · ${rTxt} · ${ktTxt}${geholt ? ' · geholt ' + geholt : ''}`;
   $('#iList').innerHTML = list.map(x => { const h = photoName(x.sp.n), open = iOpen === x.i;
     const pls = open ? x.pls.sort((a, b) => b.d.localeCompare(a.d)).map(p => `<div class="pl"><div><b>${esc(p.o)}</b></div><div class="sm">${esc(fmtDay(p.d))}${p.c ? ' · ' + esc(p.c) + ' Ind.' : ''}</div>
       <div class="row"><a class="btn pri lk" href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ↗</a><a class="btn lk" href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo ↗</a></div></div>`).join('') : '';
@@ -357,6 +358,47 @@ $('#iList').addEventListener('click', e => {
     location.hash = 'sichtungen'; oMode = 'map'; setView('sichtungen'); return }
   const b = e.target.closest('button[data-i]'); if (!b) return;
   iOpen = iOpen === +b.dataset.i ? null : +b.dataset.i; renderInfo() });
+
+/* ---------- Import von ornitho.ch (über das Lesezeichen «Birding holen») ---------- */
+const BM_SRC = "(async () => {\n  if (!/(^|\\.)ornitho\\.ch$/.test(location.hostname)) { alert('Bitte zuerst ornitho.ch öffnen und dann «Birding holen» antippen.'); return }\n  const old = document.getElementById('birding-box'); if (old) old.remove();\n  let P = { d: 5, r: 3, k: null };\n  try { const m = location.hash.match(/birding=([^&]+)/); if (m) P = Object.assign(P, JSON.parse(decodeURIComponent(m[1]))) } catch (e) {}\n  const K = ['AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH'];\n  const days = Math.min(15, Math.max(1, +P.d || 5)), r = [2, 3, 9].includes(+P.r) ? +P.r : 3;\n  const ks = Array.isArray(P.k) && P.k.length ? P.k.filter(k => K.includes(k)) : K;\n  const box = document.createElement('div'); box.id = 'birding-box';\n  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:16px;transform:translateX(-50%);background:#163d2f;color:#fff;font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 18px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);width:min(92vw,430px)';\n  document.body.appendChild(box);\n  const btn = 'background:#f6c90e;color:#1d1603;border:0;border-radius:10px;height:40px;padding:0 14px;font-weight:700;font-size:15px;margin:10px 8px 0 0;cursor:pointer';\n  const say = h => { box.innerHTML = '<b style=\"font-size:17px\">Birding</b><br>' + h + '<br><button id=\"bh-x\" style=\"' + btn + ';background:#fff;color:#163d2f\">Schliessen</button>'; box.querySelector('#bh-x').onclick = () => box.remove() };\n  const rTxt = r === 2 ? 'seltene Arten' : r === 3 ? 'wenig häufige und seltene Arten' : 'alle Arten';\n  say(`Hole ${rTxt}, letzte ${days} Tage, ${ks.length === 26 ? 'ganze Schweiz' : ks.join(', ')} …`);\n  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0');\n  const cat = { never: 1, veryrare: 1, rare: 1, unusual: r >= 3 ? 1 : 0, escaped: 0, common: r >= 9 ? 1 : 0, verycommon: r >= 9 ? 1 : 0 };\n  const bits = K.map(k => ks.includes(k) ? '1' : '0').join('') + '0'.repeat(25);\n  const base = location.origin + '/index.php?m_id=1351&content=observations_by_page&backlink=skip&p_c=duration&p_cc=-&sp_tg=1'\n    + `&sp_DateSynth=${dd}.${mm}.${now.getFullYear()}&sp_DChoice=offset&sp_DOffset=${days}&sp_SChoice=category`\n    + Object.entries(cat).map(([k, v]) => `&sp_Cat[${k}]=${v}`).join('')\n    + '&sp_PChoice=canton&sp_cC=' + bits\n    + '&sp_FChoice=list&sp_FGraphFormat=auto&sp_FMapFormat=none&sp_FDisplay=DATE_PLACE_SPECIES&sp_FOrder=ALPHA&sp_FOrderListSpecies=ALPHA&sp_FListSpeciesChoice=DATA&sp_FOrderSynth=ALPHA&sp_FGraphChoice=DATA&sp_DFormat=DESC&sp_FAltScale=250&sp_FAltChoice=DATA&sp_FExportFormat=XLS&txid=1&mp_current_page=';\n  const RAR = { verycommon: 5, common: 4, unusual: 3, rare: 2, veryrare: 1, never: 0 };\n  const rows = [];\n  let p = 1;\n  for (; p <= 400; p++) {\n    let j = null;\n    try { j = await (await fetch(base + p, { credentials: 'include' })).json() } catch (e) {}\n    const data = j && j.data; if (!data || !data.length) break;\n    for (const x of data) {\n      if (x.is_hidden || x.is_admin_hidden) continue;\n      const sa = x.species_array || {}; if (sa.rarity === 'escaped') continue;\n      const n = String(sa.name || '').replace(/\\|/g, ''); if (!n || !x.lat || !x.lon) continue;\n      rows.push({ d: String(x.date_raw || '').slice(0, 10), o: (x.listSubmenu && x.listSubmenu.title) || '', a: +(+x.lat).toFixed(5), b: +(+x.lon).toFixed(5), n, l: sa.latin_name || '', r: RAR[sa.rarity] ?? 9, c: String(x.birds_count_raw || '') });\n    }\n    box.firstChild && (box.innerHTML = `<b style=\"font-size:17px\">Birding</b><br>Seite ${p} · ${rows.length} Meldungen …`);\n    await new Promise(z => setTimeout(z, 300));\n  }\n  if (!rows.length) { say('Keine Meldungen gefunden. Bist du auf ornitho.ch und ist die Seite vollständig geladen?'); return }\n  const out = {}, byDay = {};\n  for (const x of rows) (byDay[x.d] = byDay[x.d] || []).push(x);\n  for (const [day, list] of Object.entries(byDay)) {\n    const sp = [], si = {}, pl = {};\n    for (const x of list) {\n      const k = x.l + '|' + x.n; if (si[k] == null) { si[k] = sp.length; sp.push([x.n, x.l, x.r]) }\n      const pk = x.o + '|' + x.a + '|' + x.b; (pl[pk] = pl[pk] || [x.d, x.o, x.a, x.b, []])[4].push(x.c && x.c !== '1' ? [si[k], x.c] : si[k]);\n    }\n    out[day] = JSON.stringify({ sp, pl: Object.values(pl) });\n  }\n  const payload = { t: 'birding-orn', v: 2, at: new Date().toISOString(), p: { d: days, r, k: ks }, days: out };\n  let ok = false;\n  if (window.opener) {\n    const ack = new Promise(res => { const h = e => { if (e.data && e.data.t === 'birding-ok') { removeEventListener('message', h); res(true) } }; addEventListener('message', h); setTimeout(() => res(false), 4000) });\n    try { window.opener.postMessage(payload, '*'); ok = await ack } catch (e) {}\n  }\n  if (ok) { say(`✓ ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }\n  const txt = JSON.stringify(payload);\n  say(`${rows.length} Meldungen geholt. Tippe auf «Kopieren», gehe zurück in die App und tippe dort im Info-Tab auf «Daten einfügen».<br><button id=\"bh-c\" style=\"${btn}\">Kopieren</button><textarea id=\"bh-t\" readonly style=\"width:100%;height:60px;margin-top:10px;font-size:12px;border-radius:8px;border:0;padding:6px\"></textarea>`);\n  const ta = box.querySelector('#bh-t'); ta.value = txt;\n  box.querySelector('#bh-c').onclick = async ev => {\n    const b = ev.target;\n    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert ✓' }\n    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }\n  };\n})();";
+const BM_URL = 'javascript:' + encodeURIComponent(BM_SRC);
+$('#bmLink').href = BM_URL;
+$('#bmLink').addEventListener('click', e => { e.preventDefault(); $('#iImp').textContent = 'Diesen Knopf nicht anklicken, sondern mit der Maus in die Lesezeichenleiste ziehen.' });
+$('#bmCopy').addEventListener('click', async e => { const b = e.target;
+  try { await navigator.clipboard.writeText(BM_URL); b.textContent = 'Kopiert ✓' }
+  catch (er) { const t = document.createElement('textarea'); t.value = BM_URL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Kopieren nicht möglich' } t.remove() } });
+$('#iFetch').addEventListener('click', () => {
+  const q = encodeURIComponent(JSON.stringify({ d: S.days, r: S.rar, k: S.kt }));
+  window.open(`https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${S.days}#birding=${q}`, '_blank');
+  $('#iImp').textContent = 'ornitho.ch ist geöffnet – tippe dort auf dein Lesezeichen «Birding holen».';
+});
+window.addEventListener('message', e => {
+  if (e.origin !== 'https://www.ornitho.ch' && e.origin !== 'https://ornitho.ch') return;
+  const v = e.data; if (!v || v.t !== 'birding-orn') return;
+  try { e.source && e.source.postMessage({ t: 'birding-ok' }, e.origin) } catch (er) {}
+  importOrn(v);
+});
+$('#iPasteGo').addEventListener('click', async () => { let v;
+  try { v = JSON.parse($('#iPaste').value.trim()) } catch (e) { $('#iImp').textContent = 'Das sieht nicht nach Birding-Daten aus. Bitte auf ornitho.ch nochmals «Kopieren» tippen.'; return }
+  if (await importOrn(v)) $('#iPaste').value = '' });
+async function importOrn(v) {
+  if (!v || v.t !== 'birding-orn' || !v.days || typeof v.days !== 'object') { $('#iImp').textContent = 'Ungültige Daten.'; return false }
+  if (!uid) { $('#iImp').textContent = 'Bitte zuerst anmelden.'; return false }
+  const entries = Object.entries(v.days).filter(([d, j]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && typeof j === 'string' && j.length < 950000);
+  if (!entries.length) { $('#iImp').textContent = 'Keine Meldungen in den Daten.'; return false }
+  $('#iImp').textContent = 'Speichere Meldungen …';
+  try {
+    const at = typeof v.at === 'string' ? v.at.slice(0, 40) : new Date().toISOString(), f = JSON.stringify(v.p || {}).slice(0, 500);
+    const keep = new Set(entries.map(x => x[0]));
+    for (const [d, json] of entries) await setDoc(doc(fs, 'orn', d), { d, at, json, f });
+    const snap = await getDocs(collection(fs, 'orn'));
+    for (const x of snap.docs) if (!keep.has(x.id)) await deleteDoc(x.ref);
+    await loadOrn();
+    $('#iImp').textContent = `✓ Meldungen übernommen (${entries.length} ${entries.length === 1 ? 'Tag' : 'Tage'}).`;
+    if (view !== 'info') { location.hash = 'info'; setView('info') }
+    return true;
+  } catch (e) { $('#iImp').textContent = 'Speichern fehlgeschlagen: ' + (e && (e.code || e.message)); return false }
+}
 
 /* ---------- Navigation & Events ---------- */
 function setView(v) { view = ['sichtungen', 'info', 'fotos'].includes(v) ? v : 'fotos';
