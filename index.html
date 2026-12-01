@@ -25,10 +25,10 @@
     <img src="icons/logo.svg" alt="" width="72" height="72" style="border-radius:16px">
     <h1>Birding</h1>
     <p id="lHint">Melde dich an, um deine Fotos und Sichtungen zu sehen.</p>
-    <label>E-Mail<input type="email" id="lMail" autocomplete="username" required></label>
+    <label>E-Mail<input type="email" id="lMail" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" required></label>
     <label>Passwort<input type="password" id="lPw" autocomplete="current-password" minlength="6" required></label>
     <div class="lerr" id="lErr" aria-live="polite"></div>
-    <div class="row"><button class="btn pri" type="submit" id="lGo">Anmelden</button><button class="btn" type="button" id="lNew">Konto erstellen</button></div>
+    <div class="row"><button class="btn pri" type="submit" id="lGo">Anmelden</button></div>
     <button class="linkbtn" type="button" id="lForgot">Passwort vergessen?</button>
   </form>
 </section>
@@ -113,7 +113,10 @@
       <p class="sm" id="oStand">Lade Meldungen von ornitho.ch …</p>
       <div class="ofil">
         <input type="search" id="oQ" placeholder="Art oder Ort suchen …" aria-label="Art oder Ort suchen">
-        <select id="oKt" aria-label="Kanton"><option value="">Alle Kantone</option></select>
+        <details class="ktsel" id="oKtWrap"><summary id="oKtSum">Kantone: alle</summary>
+          <div class="row" style="margin:8px 0"><button class="btn" type="button" id="oKtAll">Alle</button><button class="btn" type="button" id="oKtNone">Keine</button><button class="btn" type="button" id="oKtInfo">Wie Info-Einstellungen</button></div>
+          <div class="ktgrid" id="oKtGrid"></div>
+        </details>
         <select id="oDays" aria-label="Zeitraum">
           <option value="2">Letzte 2 Tage</option>
           <option value="5">Letzte 5 Tage</option>

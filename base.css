@@ -173,3 +173,19 @@ h1,h2,.count b{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spa
 .idet textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:8px;margin:8px 0;font-size:14px;background:var(--card);color:var(--ink)}
 .idet ol{padding-left:20px;display:grid;gap:6px}
 .bm{display:inline-flex;align-items:center;text-decoration:none;margin-top:6px;cursor:grab}
+/* Karten-Fenster (kompakt) */
+.leaflet-popup-content{width:250px!important;margin:12px 14px!important}
+.leaflet-popup-content *{min-width:auto}
+.pop b{display:block;font-size:15px;line-height:1.3;color:#13221c;padding-right:14px}
+.pop .sm{font-size:13px;color:#5a6b63;margin:2px 0 0}
+.pop .chips{margin:8px 0 10px;gap:5px}
+.pop .chip{font-size:12.5px;padding:2px 8px;white-space:nowrap;background:#f2f6f3;color:#13221c;border-color:#dbe5df}
+.pop .chip.rare{background:#163d2f;color:#fff;border-color:#163d2f}
+.pop .chip.need{box-shadow:inset 0 0 0 1px #f6c90e;border-color:#f6c90e}
+.pbtn{display:grid;gap:6px}
+.pbtn a{display:block;text-align:center;padding:9px 10px;border-radius:9px;background:#163d2f;color:#fff!important;text-decoration:none;font-weight:600;font-size:14px}
+.pbtn a+a{background:#f2f6f3;color:#163d2f!important;border:1px solid #dbe5df}
+/* Kantonsauswahl im Sichtungen-Tab */
+.ktsel{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);flex:1 1 100%}
+.ktsel summary{cursor:pointer;height:44px;display:flex;align-items:center;font-weight:500}
+.ktsel[open]{padding-bottom:12px}

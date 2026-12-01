@@ -21,13 +21,13 @@ let photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = nul
 let ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
 
 /* ---------- Login ---------- */
-const AERR = {'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'Kein Konto mit dieser E-Mail.','auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.'};
+const AERR = {'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'Kein Konto mit dieser E-Mail.','auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','auth/admin-restricted-operation':'Neue Konten sind deaktiviert.','auth/missing-password':'Bitte Passwort eingeben.','auth/user-disabled':'Dieses Konto ist gesperrt.'};
 const aerr = e => AERR[e && e.code] || ('Fehler: ' + (e && (e.code || e.message) || 'unbekannt'));
 $('#loginF').addEventListener('submit', async e => { e.preventDefault(); $('#lErr').textContent = '';
-  try { await signInWithEmailAndPassword(auth, $('#lMail').value.trim(), $('#lPw').value) } catch (er) { $('#lErr').textContent = aerr(er) } });
-$('#lNew').addEventListener('click', async () => { $('#lErr').textContent = '';
-  if (!$('#loginF').reportValidity()) return;
-  try { await createUserWithEmailAndPassword(auth, $('#lMail').value.trim(), $('#lPw').value) } catch (er) { $('#lErr').textContent = aerr(er) } });
+  const b = $('#lGo'); b.disabled = true; b.textContent = 'Anmelden …';
+  try { await signInWithEmailAndPassword(auth, $('#lMail').value.trim().toLowerCase(), $('#lPw').value); $('#lPw').value = '' }
+  catch (er) { $('#lErr').textContent = aerr(er) }
+  b.disabled = false; b.textContent = 'Anmelden' });
 $('#lForgot').addEventListener('click', async () => { const m = $('#lMail').value.trim();
   if (!m) { $('#lErr').textContent = 'Gib zuerst deine E-Mail ein.'; return }
   try { await sendPasswordResetEmail(auth, m); $('#lErr').textContent = 'E-Mail zum Zurücksetzen wurde gesendet.' } catch (er) { $('#lErr').textContent = aerr(er) } });
@@ -38,7 +38,7 @@ onAuthStateChanged(auth, user => {
   uid = user ? user.uid : null;
   $('#login').hidden = !!user; $('#app').hidden = !user;
   if (!user) return;
-  $('#who').textContent = user.email || '';
+  $('#who').textContent = user.email || ''; $('#lErr').textContent = ''; note('');
   const base = `users/${uid}`;
   unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; render() }));
@@ -236,12 +236,10 @@ async function loadOrn() {
     if (!raw.length) throw 0;
     const days = raw.map(p => str(p[0])).sort(), o = { at: atMax, from: days[0], to: days[days.length - 1] };
     const pl = raw.filter(p => Array.isArray(p) && typeof p[2] === 'number' && typeof p[3] === 'number' && Array.isArray(p[4])).map(p => {
-      const o2 = str(p[1]), m = o2.match(/\(([A-Z]{2})\)\s*$/);
+      const o2 = str(p[1]).replace(/\s*\[[^\]]*\]/g, '').replace(/^(.+) \/ \1 (\([A-Z]{2}\))$/, '$1 $2'), m = o2.match(/\(([A-Z]{2})\)\s*$/);
       return { d: str(p[0]), o: o2, kt: m ? m[1] : '', a: p[2], b: p[3], s: p[4].map(e => Array.isArray(e) ? { i: e[0], c: str(e[1]) } : { i: e, c: '' }).filter(e => sp[e.i]) } });
     ORN = { at: str(o.at), from: str(o.from), to: str(o.to), sp, pl };
     const kts = [...new Set(pl.map(p => p.kt).filter(Boolean))].sort();
-    $('#oKt').innerHTML = '<option value="">Alle Kantone</option>' + kts.map(k => `<option>${esc(k)}</option>`).join('');
-    try { const k = localStorage.getItem('oKt'); if (k && kts.includes(k)) $('#oKt').value = k } catch (e) {}
     const at = ORN.at ? new Date(ORN.at) : null;
     $('#oStand').textContent = `Daten vom ${fmtDay(ORN.from)} bis ${fmtDay(ORN.to)} · aktualisiert ${at ? at.toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'unbekannt'}`;
     ornNone = false; renderOrn(); renderInfo();
@@ -254,13 +252,18 @@ function placeCard(p) { const u = gmaps(p.a, p.b), t = topo(p.a, p.b);
       return `<span class="chip${sp.r <= 2 ? ' rare' : ''}${h === 1 ? ' need' : ''}" title="${esc(sp.l + ' · ' + (RAR[sp.r] || ''))}">${e.c ? `<i>${esc(e.c)}</i> ` : ''}${esc(sp.n)}</span>` }).join('')}</div>
     <div class="row"><a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ↗</a><a class="btn lk" href="${esc(t)}" target="_blank" rel="noopener">swisstopo-Karte ↗</a><button class="btn" data-copy="${esc(u)}">Link kopieren</button></div>
     <input class="cp" readonly hidden></article>` }
+function popCard(p) {
+  return `<div class="pop"><b>${esc(p.o)}</b><div class="sm">${esc(fmtDay(p.d))}</div>
+    <div class="chips">${p.s.map(e => { const sp = ORN.sp[e.i], h = photoName(sp.n);
+      return `<span class="chip${sp.r <= 2 ? ' rare' : ''}${h === 1 ? ' need' : ''}">${e.c ? `<i>${esc(e.c)}</i> ` : ''}${esc(sp.n)}</span>` }).join('')}</div>
+    <div class="pbtn"><a href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ↗</a><a href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo-Karte ↗</a></div></div>` }
 function renderOrn() {
   if (!ORN) return;
-  const q = $('#oQ').value.trim().toLowerCase(), kt = $('#oKt').value, rmax = +$('#oR').value || 9, days = +$('#oDays').value || 2;
+  const q = $('#oQ').value.trim().toLowerCase(), kset = new Set(oKts), rmax = +$('#oR').value || 9, days = +$('#oDays').value || 2;
   const cut = new Date(Date.now() - (days - 1) * 864e5).toLocaleDateString('sv-SE');
   const res = [];
   for (const p of ORN.pl) {
-    if (kt && p.kt !== kt) continue;
+    if (!kset.has(p.kt)) continue;
     if (p.d < cut) continue;
     const placeHit = q && p.o.toLowerCase().includes(q);
     const s = p.s.filter(e => { const sp = ORN.sp[e.i]; if (sp.r > rmax) return false; return !q || placeHit || sp.n.toLowerCase().includes(q) || sp.l.toLowerCase().includes(q) });
@@ -273,7 +276,7 @@ function renderOrn() {
   $('#oList').innerHTML = res.slice(0, oShow).map(placeCard).join('');
   $('#oMore').hidden = res.length <= oShow;
 }
-['#oQ', '#oKt', '#oR', '#oDays'].forEach(s => $(s).addEventListener(s === '#oQ' ? 'input' : 'change', () => { oShow = 60; if (s === '#oKt' || s === '#oDays') { try { localStorage.setItem(s.slice(1), $(s).value) } catch (e) {} } renderOrn() }));
+['#oQ', '#oR', '#oDays'].forEach(s => $(s).addEventListener(s === '#oQ' ? 'input' : 'change', () => { oShow = 60; if (s === '#oDays') { try { localStorage.setItem(s.slice(1), $(s).value) } catch (e) {} } renderOrn() }));
 try { const d = localStorage.getItem('oDays'); if (d) $('#oDays').value = d } catch (e) {}
 $('#oMore').addEventListener('click', () => { oShow += 60; renderOrn() });
 $('#oList').addEventListener('click', e => { const b = e.target.closest('button[data-copy]'); if (b) copyBtn(b) });
@@ -285,17 +288,17 @@ function initMap() {
   const att = '© <a href="https://www.swisstopo.admin.ch/" target="_blank" rel="noopener">swisstopo</a>';
   LAYERS = { karte: L.tileLayer(wmts('ch.swisstopo.pixelkarte-farbe'), { maxZoom: 19, maxNativeZoom: 18, minZoom: 7, attribution: att }),
              luft: L.tileLayer(wmts('ch.swisstopo.swissimage'), { maxZoom: 20, maxNativeZoom: 20, minZoom: 7, attribution: att }) };
-  MAP = L.map('map', { zoomControl: true, maxBounds: [[45.3, 5.4], [48.3, 11.1]], layers: [LAYERS.karte] }).setView([46.8, 8.2], 8);
+  MAP = L.map('map', { renderer: L.canvas({ tolerance: 14 }), tap: true, zoomControl: true, maxBounds: [[45.3, 5.4], [48.3, 11.1]], layers: [LAYERS.karte] }).setView([46.8, 8.2], 8);
   markers = L.layerGroup().addTo(MAP);
   MAP.on('popupopen', e => { const el = e.popup.getElement(); el && el.querySelectorAll('button[data-copy]').forEach(b => b.onclick = () => copyBtn(b)) });
 }
 function drawMarkers(fit) {
   if (!MAP) return; markers.clearLayers();
   for (const p of oRes) { const rare = p.s.some(e => ORN.sp[e.i].r <= 2);
-    L.circleMarker([p.a, p.b], { radius: 5 + Math.min(5, p.s.length / 3), color: rare ? '#1a1400' : '#ffffff', weight: 1.5, fillColor: rare ? '#f6c90e' : '#163d2f', fillOpacity: .9 })
-      .bindPopup(() => placeCard(p), { maxWidth: 320 }).addTo(markers) }
-  if (fit && $('#oKt').value && oRes.length) MAP.fitBounds(oRes.map(p => [p.a, p.b]), { padding: [30, 30], maxZoom: 12 });
-  else if (fit && !$('#oKt').value) MAP.setView([46.8, 8.2], 8);
+    L.circleMarker([p.a, p.b], { radius: 7 + Math.min(5, p.s.length / 3), color: rare ? '#1a1400' : '#ffffff', weight: 2, fillColor: rare ? '#f6c90e' : '#163d2f', fillOpacity: .9 })
+      .bindPopup(() => popCard(p), { maxWidth: 280, minWidth: 230, autoPanPadding: [20, 60] }).addTo(markers) }
+  if (fit && oKts.length < 26 && oRes.length) MAP.fitBounds(oRes.map(p => [p.a, p.b]), { padding: [30, 30], maxZoom: 12 });
+  else if (fit) MAP.setView([46.8, 8.2], 8);
 }
 function setMode(m) { oMode = m; document.querySelectorAll('#oMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   $('#oList').hidden = m === 'map'; $('#oMap').hidden = m !== 'map';
@@ -354,10 +357,25 @@ $('#iSet').addEventListener('submit', async e => { e.preventDefault();
   renderInfo() });
 $('#iList').addEventListener('click', e => {
   const m = e.target.closest('button[data-map]');
-  if (m) { $('#oQ').value = m.dataset.map; $('#oDays').value = String(S.days); $('#oR').value = '9'; $('#oKt').value = S.kt.length === 1 ? S.kt[0] : '';
+  if (m) { $('#oQ').value = m.dataset.map; $('#oDays').value = String(S.days); $('#oR').value = '9'; setOKts(S.kt);
     location.hash = 'sichtungen'; oMode = 'map'; setView('sichtungen'); return }
   const b = e.target.closest('button[data-i]'); if (!b) return;
   iOpen = iOpen === +b.dataset.i ? null : +b.dataset.i; renderInfo() });
+
+/* ---------- Kantone im Sichtungen-Tab (Mehrfachauswahl) ---------- */
+let oKts = null;
+function setOKts(list, save = true) {
+  oKts = KTS.filter(k => list.includes(k));
+  $('#oKtGrid').innerHTML = KTS.map(k => `<label><input type="checkbox" value="${k}"${oKts.includes(k) ? ' checked' : ''}>${k}</label>`).join('');
+  $('#oKtSum').textContent = 'Kantone: ' + (oKts.length === 26 ? 'alle' : oKts.length ? oKts.join(', ') : 'keine');
+  if (save) { try { localStorage.setItem('oKts', JSON.stringify(oKts)) } catch (e) {} }
+  oShow = 60; renderOrn();
+}
+$('#oKtGrid').addEventListener('change', () => setOKts([...document.querySelectorAll('#oKtGrid input:checked')].map(c => c.value)));
+$('#oKtAll').addEventListener('click', () => setOKts(KTS));
+$('#oKtNone').addEventListener('click', () => setOKts([]));
+$('#oKtInfo').addEventListener('click', () => setOKts(S.kt));
+try { const v = JSON.parse(localStorage.getItem('oKts') || 'null'); setOKts(Array.isArray(v) ? v : S.kt, false) } catch (e) { setOKts(S.kt, false) }
 
 /* ---------- Import von ornitho.ch (über das Lesezeichen «Birding holen») ---------- */
 const BM_SRC = "(async () => {\n  if (!/(^|\\.)ornitho\\.ch$/.test(location.hostname)) { alert('Bitte zuerst ornitho.ch öffnen und dann «Birding holen» antippen.'); return }\n  const old = document.getElementById('birding-box'); if (old) old.remove();\n  let P = { d: 5, r: 3, k: null };\n  try { const m = location.hash.match(/birding=([^&]+)/); if (m) P = Object.assign(P, JSON.parse(decodeURIComponent(m[1]))) } catch (e) {}\n  const K = ['AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH'];\n  const days = Math.min(15, Math.max(1, +P.d || 5)), r = [2, 3, 9].includes(+P.r) ? +P.r : 3;\n  const ks = Array.isArray(P.k) && P.k.length ? P.k.filter(k => K.includes(k)) : K;\n  const box = document.createElement('div'); box.id = 'birding-box';\n  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:16px;transform:translateX(-50%);background:#163d2f;color:#fff;font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 18px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);width:min(92vw,430px)';\n  document.body.appendChild(box);\n  const btn = 'background:#f6c90e;color:#1d1603;border:0;border-radius:10px;height:40px;padding:0 14px;font-weight:700;font-size:15px;margin:10px 8px 0 0;cursor:pointer';\n  const say = h => { box.innerHTML = '<b style=\"font-size:17px\">Birding</b><br>' + h + '<br><button id=\"bh-x\" style=\"' + btn + ';background:#fff;color:#163d2f\">Schliessen</button>'; box.querySelector('#bh-x').onclick = () => box.remove() };\n  const rTxt = r === 2 ? 'seltene Arten' : r === 3 ? 'wenig häufige und seltene Arten' : 'alle Arten';\n  say(`Hole ${rTxt}, letzte ${days} Tage, ${ks.length === 26 ? 'ganze Schweiz' : ks.join(', ')} …`);\n  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0');\n  const cat = { never: 1, veryrare: 1, rare: 1, unusual: r >= 3 ? 1 : 0, escaped: 0, common: r >= 9 ? 1 : 0, verycommon: r >= 9 ? 1 : 0 };\n  const bits = K.map(k => ks.includes(k) ? '1' : '0').join('') + '0'.repeat(25);\n  const base = location.origin + '/index.php?m_id=1351&content=observations_by_page&backlink=skip&p_c=duration&p_cc=-&sp_tg=1'\n    + `&sp_DateSynth=${dd}.${mm}.${now.getFullYear()}&sp_DChoice=offset&sp_DOffset=${days}&sp_SChoice=category`\n    + Object.entries(cat).map(([k, v]) => `&sp_Cat[${k}]=${v}`).join('')\n    + '&sp_PChoice=canton&sp_cC=' + bits\n    + '&sp_FChoice=list&sp_FGraphFormat=auto&sp_FMapFormat=none&sp_FDisplay=DATE_PLACE_SPECIES&sp_FOrder=ALPHA&sp_FOrderListSpecies=ALPHA&sp_FListSpeciesChoice=DATA&sp_FOrderSynth=ALPHA&sp_FGraphChoice=DATA&sp_DFormat=DESC&sp_FAltScale=250&sp_FAltChoice=DATA&sp_FExportFormat=XLS&txid=1&mp_current_page=';\n  const RAR = { verycommon: 5, common: 4, unusual: 3, rare: 2, veryrare: 1, never: 0 };\n  const rows = [];\n  let p = 1;\n  for (; p <= 400; p++) {\n    let j = null;\n    try { j = await (await fetch(base + p, { credentials: 'include' })).json() } catch (e) {}\n    const data = j && j.data; if (!data || !data.length) break;\n    for (const x of data) {\n      if (x.is_hidden || x.is_admin_hidden) continue;\n      const sa = x.species_array || {}; if (sa.rarity === 'escaped') continue;\n      const n = String(sa.name || '').replace(/\\|/g, ''); if (!n || !x.lat || !x.lon) continue;\n      rows.push({ d: String(x.date_raw || '').slice(0, 10), o: (x.listSubmenu && x.listSubmenu.title) || '', a: +(+x.lat).toFixed(5), b: +(+x.lon).toFixed(5), n, l: sa.latin_name || '', r: RAR[sa.rarity] ?? 9, c: String(x.birds_count_raw || '') });\n    }\n    box.firstChild && (box.innerHTML = `<b style=\"font-size:17px\">Birding</b><br>Seite ${p} · ${rows.length} Meldungen …`);\n    await new Promise(z => setTimeout(z, 300));\n  }\n  if (!rows.length) { say('Keine Meldungen gefunden. Bist du auf ornitho.ch und ist die Seite vollständig geladen?'); return }\n  const out = {}, byDay = {};\n  for (const x of rows) (byDay[x.d] = byDay[x.d] || []).push(x);\n  for (const [day, list] of Object.entries(byDay)) {\n    const sp = [], si = {}, pl = {};\n    for (const x of list) {\n      const k = x.l + '|' + x.n; if (si[k] == null) { si[k] = sp.length; sp.push([x.n, x.l, x.r]) }\n      const pk = x.o + '|' + x.a + '|' + x.b; (pl[pk] = pl[pk] || [x.d, x.o, x.a, x.b, []])[4].push(x.c && x.c !== '1' ? [si[k], x.c] : si[k]);\n    }\n    out[day] = JSON.stringify({ sp, pl: Object.values(pl) });\n  }\n  const payload = { t: 'birding-orn', v: 2, at: new Date().toISOString(), p: { d: days, r, k: ks }, days: out };\n  let ok = false;\n  if (window.opener) {\n    const ack = new Promise(res => { const h = e => { if (e.data && e.data.t === 'birding-ok') { removeEventListener('message', h); res(true) } }; addEventListener('message', h); setTimeout(() => res(false), 4000) });\n    try { window.opener.postMessage(payload, '*'); ok = await ack } catch (e) {}\n  }\n  if (ok) { say(`✓ ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }\n  const txt = JSON.stringify(payload);\n  say(`${rows.length} Meldungen geholt. Tippe auf «Kopieren», gehe zurück in die App und tippe dort im Info-Tab auf «Daten einfügen».<br><button id=\"bh-c\" style=\"${btn}\">Kopieren</button><textarea id=\"bh-t\" readonly style=\"width:100%;height:60px;margin-top:10px;font-size:12px;border-radius:8px;border:0;padding:6px\"></textarea>`);\n  const ta = box.querySelector('#bh-t'); ta.value = txt;\n  box.querySelector('#bh-c').onclick = async ev => {\n    const b = ev.target;\n    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert ✓' }\n    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }\n  };\n})();";
