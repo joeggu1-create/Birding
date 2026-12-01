@@ -11,7 +11,7 @@ on:
         default: '2'
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   update:
@@ -22,12 +22,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
-      - name: Meldungen holen
+      - name: Firebase-Werkzeug installieren
+        run: npm install --no-save firebase-admin@12
+      - name: Meldungen holen und in Firebase speichern
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: node scripts/fetch-ornitho.mjs "${{ github.event.inputs.tage || '2' }}"
-      - name: Speichern
-        run: |
-          git config user.name "birding-bot"
-          git config user.email "birding-bot@users.noreply.github.com"
-          git add data/orn.json
-          git diff --cached --quiet || git commit -m "ornitho-Meldungen aktualisiert"
-          git push
