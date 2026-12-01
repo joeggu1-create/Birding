@@ -1,0 +1,13 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Eigene Fotos: nur die angemeldete Person selbst, Bilder bis 40 MB.
+    match /users/{uid}/{allPaths=**} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && request.resource.size < 40 * 1024 * 1024
+                            && request.resource.contentType.matches('image/.*');
+    }
+  }
+}
