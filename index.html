@@ -41,20 +41,29 @@
     <div class="count"><b id="cnt">0 / 0</b><span id="pct">Arten fotografiert</span></div>
   </div>
   <div class="bar"><i id="barI"></i></div>
-  <nav class="tabs" aria-label="Ansicht"><button data-v="info" aria-pressed="false">Info</button><button data-v="fotos" aria-pressed="true">Fotoliste</button><button data-v="sichtungen" aria-pressed="false">Sichtungen</button></nav>
+  <nav class="tabs" aria-label="Ansicht"><button data-v="fotos" aria-pressed="true">Fotoliste</button><button data-v="sichtungen" aria-pressed="false">Sichtungen</button><button data-v="info" aria-pressed="false">Info</button></nav>
 </header>
 
 <section class="sv" id="iv" hidden>
   <div class="svin">
     <div class="orn">
-      <div class="ihead"><h2 style="font-size:26px">Was ist los?</h2><button class="btn" id="iSetBtn" aria-expanded="false">⚙ Einstellungen</button></div>
+      <div class="ihead"><h2 style="font-size:26px">Was ist los?</h2><button class="btn" id="iSetBtn" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg> Einstellungen</button></div>
       <div class="imp">
-        <button class="btn pri" type="button" id="iFetch">Meldungen von ornitho.ch holen</button>
+        <div class="row"><button class="btn pri" type="button" id="iFetch">Meldungen von ornitho.ch holen</button>
+          <label class="btn lk" style="cursor:pointer">KML-Datei importieren<input type="file" id="iKml" hidden></label></div>
         <p class="sm" id="iImp"></p>
         <details class="idet"><summary>Daten einfügen (iPhone)</summary>
           <p class="sm">Nach «Kopieren» auf ornitho.ch hier hineintippen, «Einsetzen» wählen und übernehmen.</p>
           <textarea id="iPaste" rows="3" placeholder="Hier einfügen …"></textarea>
           <div class="row"><button class="btn" type="button" id="iPasteGo">Übernehmen</button></div>
+        </details>
+        <details class="idet"><summary>KML-Datei von ornitho.ch – so geht's</summary>
+          <ol class="sm">
+            <li>Auf ornitho.ch eine Liste öffnen (z. B. «Letzte 5 Tage») und oben Arten und Kantone wählen.</li>
+            <li>Bei «Export» auf das blaue Symbol tippen und die KML-Datei (Google Earth) herunterladen.</li>
+            <li>Hier auf «KML-Datei importieren» tippen und die Datei auswählen (iPhone: in der «Dateien»-App unter «Downloads»).</li>
+          </ol>
+          <p class="sm">Beobachternamen und Bemerkungen aus der Datei werden nicht übernommen. Die Seltenheit ergänzt die App aus einer eigenen Tabelle.</p>
         </details>
         <details class="idet"><summary>Einmalig: Lesezeichen «Birding holen» einrichten</summary>
           <p><b>Computer:</b> Ziehe diesen Knopf mit der Maus in deine Lesezeichenleiste:<br>
@@ -135,13 +144,13 @@
     <div id="oList"></div>
     <div class="row" style="justify-content:center"><button class="btn" id="oMore" hidden>Weitere Orte anzeigen</button></div>
     <div id="oMap" hidden>
-      <div class="lsw" role="group" aria-label="Kartentyp"><button data-l="karte" aria-pressed="true">Landeskarte</button><button data-l="luft" aria-pressed="false">Luftbild</button><button id="locate" type="button">📍 Mein Standort</button></div>
+      <div class="lsw" role="group" aria-label="Kartentyp"><button data-l="karte" aria-pressed="true">Landeskarte</button><button data-l="luft" aria-pressed="false">Luftbild</button><button id="locate" type="button"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg> Mein Standort</button></div>
       <div id="map"></div>
     </div>
     <p class="sm">Quelle: ornitho.ch (Schweizerische Vogelwarte und Partner). Nur für den persönlichen Gebrauch, ohne Beobachternamen. Karten © swisstopo.</p>
     <div class="row">
-      <a class="btn lk" href="https://www.ornitho.ch/index.php?m_id=4&amp;sp_DOffset=2" target="_blank" rel="noopener">ornitho.ch · letzte 2 Tage ↗</a>
-      <a class="btn lk" href="https://www.ornitho.ch/index.php?m_id=6&amp;sp_DOffset=15" target="_blank" rel="noopener">letzte 15 Tage ↗</a>
+      <a class="btn lk" href="https://www.ornitho.ch/index.php?m_id=4&amp;sp_DOffset=2" target="_blank" rel="noopener">ornitho.ch · letzte 2 Tage <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
+      <a class="btn lk" href="https://www.ornitho.ch/index.php?m_id=6&amp;sp_DOffset=15" target="_blank" rel="noopener">letzte 15 Tage <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/></svg></a>
     </div>
     <h2 style="font-size:26px;margin-top:18px">Meine Merkliste</h2>
     <form id="sF" class="scard">
@@ -152,9 +161,9 @@
       </div>
       <label>Ort<input id="sOrt" maxlength="120" placeholder="z. B. Fanel, Gampelen"></label>
       <label>Koordinaten (optional)<input id="sCo" maxlength="80" placeholder="2'600'000 / 1'200'000 oder 46.948, 7.447"></label>
+      <div class="row" style="margin-top:-4px"><button class="btn" type="button" id="sHere"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg> Aktuellen Standort einfügen</button></div>
       <div class="cohint" id="sCoH"></div>
       <label>Notiz (optional)<input id="sNote" maxlength="300" placeholder="Anzahl, Verhalten, Uhrzeit …"></label>
-      <label>Link zur Meldung (optional)<input id="sLink" type="url" maxlength="400" placeholder="https://www.ornitho.ch/…"></label>
       <div class="row"><button class="btn pri" type="submit">Speichern</button><span class="busy" id="sBusy" aria-live="polite"></span></div>
     </form>
     <div id="sList"></div>

@@ -8,6 +8,8 @@ const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), fs = getFirestore(fb), st = getStorage(fb);
 
 /* ---------- Helfer ---------- */
+const ICON = {"gear": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>", "pin": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>", "ext": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17L17 7M9 7h8v8\"/></svg>", "check": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "star": "<svg class=\"ic\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z\"/></svg>"};
+
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80) || 'art';
@@ -25,20 +27,20 @@ const AERR = {'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth
 const aerr = e => AERR[e && e.code] || ('Fehler: ' + (e && (e.code || e.message) || 'unbekannt'));
 $('#loginF').addEventListener('submit', async e => { e.preventDefault(); $('#lErr').textContent = '';
   const b = $('#lGo'); b.disabled = true; b.textContent = 'Anmelden …';
-  try { await signInWithEmailAndPassword(auth, $('#lMail').value.trim().toLowerCase(), $('#lPw').value); $('#lPw').value = '' }
+  try { await signInWithEmailAndPassword(auth, $('#lMail').value.trim().toLowerCase(), $('#lPw').value); $('#lPw').value = ''; toast('Erfolgreich angemeldet') }
   catch (er) { $('#lErr').textContent = aerr(er) }
   b.disabled = false; b.textContent = 'Anmelden' });
 $('#lForgot').addEventListener('click', async () => { const m = $('#lMail').value.trim();
   if (!m) { $('#lErr').textContent = 'Gib zuerst deine E-Mail ein.'; return }
   try { await sendPasswordResetEmail(auth, m); $('#lErr').textContent = 'E-Mail zum Zurücksetzen wurde gesendet.' } catch (er) { $('#lErr').textContent = aerr(er) } });
-$('#logout').addEventListener('click', () => signOut(auth));
+$('#logout').addEventListener('click', async () => { await signOut(auth); toast('Abgemeldet') });
 
 onAuthStateChanged(auth, user => {
   unsubs.forEach(u => u()); unsubs = []; photos = {}; custom = {}; sights = {};
   uid = user ? user.uid : null;
-  $('#login').hidden = !!user; $('#app').hidden = !user;
+  $('#login').hidden = !!user; $('#app').hidden = !user; $('#login').style.display = user ? 'none' : ''; $('#app').style.display = user ? '' : 'none';
   if (!user) return;
-  $('#who').textContent = user.email || ''; $('#lErr').textContent = ''; note('');
+  $('#who').innerHTML = ICON.check + ' Angemeldet als ' + esc(user.email || ''); $('#lErr').textContent = ''; note('');
   const base = `users/${uid}`;
   unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; render() }));
@@ -47,6 +49,8 @@ onAuthStateChanged(auth, user => {
   render(); setView(location.hash.slice(1) || S.start); loadOrn();
 });
 function note(t) { $('#note').textContent = t }
+function toast(msg) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t) }
+  t.innerHTML = ICON.check + ' ' + esc(msg); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600) }
 
 /* ---------- Fotoliste ---------- */
 function norm(d) {
@@ -88,12 +92,12 @@ function fillDetail() {
   if (!cur) return; const p = photos[cur.id];
   const it = p && (p.items.find(x => x.id === sel) || coverOf(p)); sel = it ? it.id : null;
   $('#dBig').innerHTML = it ? `<img alt="Foto: ${esc(cur.name)}" src="${esc(full(it))}">` : BIRD;
-  $('#strip').innerHTML = p && p.items.length > 1 ? p.items.map(x => `<button data-p="${esc(x.id)}" aria-pressed="${x.id === sel}" aria-label="Foto ansehen"><img alt="" loading="lazy" src="${esc(thumb(x))}">${x.id === (p.cover || p.items[0].id) ? '<i>★</i>' : ''}</button>`).join('') : '';
+  $('#strip').innerHTML = p && p.items.length > 1 ? p.items.map(x => `<button data-p="${esc(x.id)}" aria-pressed="${x.id === sel}" aria-label="Foto ansehen"><img alt="" loading="lazy" src="${esc(thumb(x))}">${x.id === (p.cover || p.items[0].id) ? `<i>${ICON.star}</i>` : ''}</button>`).join('') : '';
   $('#upTxt').textContent = p ? 'Weitere Fotos hochladen' : 'Fotos hochladen';
   $('#delSp').hidden = !cur.own; $('#meta').hidden = !it;
   if (it) {
     $('#mDate').value = it.date; $('#mPlace').value = it.place; $('#mNote').value = it.note; $('#orig').href = full(it);
-    const isCover = it.id === (p.cover || p.items[0].id); $('#mkCover').disabled = isCover; $('#mkCover').textContent = isCover ? '★ Titelbild' : 'Als Titelbild';
+    const isCover = it.id === (p.cover || p.items[0].id); $('#mkCover').disabled = isCover; $('#mkCover').innerHTML = isCover ? ICON.star + ' Titelbild' : 'Als Titelbild';
     $('#info').textContent = [it.w && it.h ? it.w + ' × ' + it.h + ' px' : '', it.size ? (it.size / 1048576).toFixed(1) + ' MB' : '', it.file].filter(Boolean).join(' · ');
     $('#delPhoto').dataset.armed = ''; $('#delPhoto').textContent = 'Foto entfernen';
   }
@@ -132,7 +136,7 @@ async function upload(files) {
     } catch (e) { err.push(f.name + ': ' + (e && (e.code || e.message) || 'Fehler')) }
   }
   busy = false; $('#prog').hidden = true;
-  $('#busy').textContent = (ok ? ok + (ok === 1 ? ' Foto' : ' Fotos') + ' gespeichert ✓' : 'Nichts gespeichert.') + (err.length ? ' · ' + err.join(' · ') : '');
+  $('#busy').textContent = (ok ? ok + (ok === 1 ? ' Foto' : ' Fotos') + ' gespeichert.' : 'Nichts gespeichert.') + (err.length ? ' · ' + err.join(' · ') : '');
 }
 async function removeFiles(it) { for (const p of [it.path, it.thumbPath]) if (p) await deleteObject(sref(st, p)).catch(() => {}) }
 async function removePhoto() {
@@ -146,14 +150,14 @@ async function removePhoto() {
 }
 async function makeCover() {
   if (!cur || !sel || busy) return; const id = cur.id, p = { ...photos[id], cover: sel }; busy = true;
-  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Titelbild gesetzt ✓' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
+  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Titelbild gesetzt.' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
   busy = false; render(); fillDetail();
 }
 async function saveMeta() {
   if (!cur || !sel || busy) return; const id = cur.id;
   const upd = { date: $('#mDate').value, place: $('#mPlace').value.trim().slice(0, 120), note: $('#mNote').value.trim().slice(0, 1000) };
   const p = { ...photos[id], items: photos[id].items.map(x => x.id === sel ? { ...x, ...upd } : x) }; busy = true;
-  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Angaben gespeichert ✓' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
+  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Angaben gespeichert.' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
   busy = false;
 }
 async function delSpecies() {
@@ -200,21 +204,25 @@ function renderSights() {
     return `<article class="si"><div class="sh"><b>${esc(s.art)}</b>${sp ? (has ? '<span class="tag ok">Foto vorhanden</span>' : '<span class="tag new">Noch kein Foto</span>') : ''}</div>
     <div class="sm">${esc([fmtDay(s.date), s.ort].filter(Boolean).join(' · '))}${c ? ` <span class="co">${c[0].toFixed(5)}, ${c[1].toFixed(5)}</span>` : ''}</div>
     ${s.note ? `<div class="sn">${esc(s.note)}</div>` : ''}
-    <div class="row">${u ? `<a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ↗</a>${c ? `<a class="btn lk" href="${esc(topo(c[0], c[1]))}" target="_blank" rel="noopener">swisstopo-Karte ↗</a>` : ''}<button class="btn" data-copy="${esc(u)}">Link kopieren</button>` : '<span class="sn">Ort oder Koordinaten fehlen für Google Maps.</span>'}
-    ${s.link ? `<a class="btn lk" href="${esc(s.link)}" target="_blank" rel="noopener">Meldung ↗</a>` : ''}${sp ? `<button class="btn" data-sp="${esc(sp.id)}">Zur Art</button>` : ''}<button class="btn warn" data-del="${esc(s.id)}">Löschen</button></div>
+    <div class="row">${u ? `<a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ${ICON.ext}</a>${c ? `<a class="btn lk" href="${esc(topo(c[0], c[1]))}" target="_blank" rel="noopener">swisstopo-Karte ${ICON.ext}</a>` : ''}<button class="btn" data-copy="${esc(u)}">Link kopieren</button>` : '<span class="sn">Ort oder Koordinaten fehlen für Google Maps.</span>'}
+    ${s.link ? `<a class="btn lk" href="${esc(s.link)}" target="_blank" rel="noopener">Meldung ${ICON.ext}</a>` : ''}${sp ? `<button class="btn" data-sp="${esc(sp.id)}">Zur Art</button>` : ''}<button class="btn warn" data-del="${esc(s.id)}">Löschen</button></div>
     <input class="cp" readonly hidden></article>` }).join('');
   $('#sNone').hidden = list.length > 0;
 }
+$('#sHere').addEventListener('click', () => { const b = $('#sHere');
+  if (!navigator.geolocation) { toast('Standort nicht verfügbar'); return }
+  b.disabled = true; b.lastChild.textContent = ' Suche Standort …';
+  navigator.geolocation.getCurrentPosition(p => { $('#sCo').value = p.coords.latitude.toFixed(5) + ', ' + p.coords.longitude.toFixed(5); $('#sCo').dispatchEvent(new Event('input')); b.disabled = false; b.lastChild.textContent = ' Aktuellen Standort einfügen' },
+    () => { toast('Standort nicht verfügbar – bitte Ortungsdienste erlauben'); b.disabled = false; b.lastChild.textContent = ' Aktuellen Standort einfügen' }, { enableHighAccuracy: true, timeout: 15000 }) });
 $('#sCo').addEventListener('input', e => { const v = e.target.value.trim(), c = parseCo(v); $('#sCoH').textContent = !v ? '' : c ? 'Erkannt: ' + c[0].toFixed(5) + ', ' + c[1].toFixed(5) : 'Format nicht erkannt – es wird dann der Ort verwendet.' });
 $('#sF').addEventListener('submit', async e => { e.preventDefault();
-  const link = $('#sLink').value.trim();
-  const s = { art: $('#sArt').value.trim(), ort: $('#sOrt').value.trim(), coord: $('#sCo').value.trim(), date: $('#sDate').value, note: $('#sNote').value.trim(), link: /^https:\/\//.test(link) ? link : '', at: Date.now() };
+  const s = { art: $('#sArt').value.trim(), ort: $('#sOrt').value.trim(), coord: $('#sCo').value.trim(), date: $('#sDate').value, note: $('#sNote').value.trim(), link: '', at: Date.now() };
   if (!s.art) return; if (!s.ort && !parseCo(s.coord)) { $('#sBusy').textContent = 'Bitte Ort oder Koordinaten angeben.'; return }
   const id = newId();
-  try { await setDoc(doc(fs, `users/${uid}/sightings/${id}`), s); sights[id] = s; $('#sF').reset(); $('#sDate').value = today(); $('#sCoH').textContent = ''; $('#sBusy').textContent = 'Gespeichert ✓'; renderSights() }
+  try { await setDoc(doc(fs, `users/${uid}/sightings/${id}`), s); sights[id] = s; $('#sF').reset(); $('#sDate').value = today(); $('#sCoH').textContent = ''; $('#sBusy').textContent = 'Gespeichert.'; renderSights() }
   catch (er) { $('#sBusy').textContent = 'Speichern fehlgeschlagen.' } });
 async function copyBtn(b) { const u = b.dataset.copy, inp = b.closest('.si') && b.closest('.si').querySelector('.cp');
-  try { await navigator.clipboard.writeText(u); b.textContent = 'Kopiert ✓'; setTimeout(() => b.textContent = 'Link kopieren', 1800) }
+  try { await navigator.clipboard.writeText(u); b.textContent = 'Kopiert'; setTimeout(() => b.textContent = 'Link kopieren', 1800) }
   catch (er) { if (inp) { inp.hidden = false; inp.value = u; inp.focus(); inp.select(); b.textContent = 'Link markiert – jetzt kopieren' } } }
 $('#sList').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.copy) copyBtn(b);
@@ -250,13 +258,13 @@ function placeCard(p) { const u = gmaps(p.a, p.b), t = topo(p.a, p.b);
     <div class="sm">${esc(fmtDay(p.d))} · <span class="co">${p.a.toFixed(5)}, ${p.b.toFixed(5)}</span></div>
     <div class="chips">${p.s.map(e => { const sp = ORN.sp[e.i], h = photoName(sp.n);
       return `<span class="chip${sp.r <= 2 ? ' rare' : ''}${h === 1 ? ' need' : ''}" title="${esc(sp.l + ' · ' + (RAR[sp.r] || ''))}">${e.c ? `<i>${esc(e.c)}</i> ` : ''}${esc(sp.n)}</span>` }).join('')}</div>
-    <div class="row"><a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ↗</a><a class="btn lk" href="${esc(t)}" target="_blank" rel="noopener">swisstopo-Karte ↗</a><button class="btn" data-copy="${esc(u)}">Link kopieren</button></div>
+    <div class="row"><a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ${ICON.ext}</a><a class="btn lk" href="${esc(t)}" target="_blank" rel="noopener">swisstopo-Karte ${ICON.ext}</a><button class="btn" data-copy="${esc(u)}">Link kopieren</button></div>
     <input class="cp" readonly hidden></article>` }
 function popCard(p) {
   return `<div class="pop"><b>${esc(p.o)}</b><div class="sm">${esc(fmtDay(p.d))}</div>
     <div class="chips">${p.s.map(e => { const sp = ORN.sp[e.i], h = photoName(sp.n);
       return `<span class="chip${sp.r <= 2 ? ' rare' : ''}${h === 1 ? ' need' : ''}">${e.c ? `<i>${esc(e.c)}</i> ` : ''}${esc(sp.n)}</span>` }).join('')}</div>
-    <div class="pbtn"><a href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ↗</a><a href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo-Karte ↗</a></div></div>` }
+    <div class="pbtn"><a href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ${ICON.ext}</a><a href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo-Karte ${ICON.ext}</a></div></div>` }
 function renderOrn() {
   if (!ORN) return;
   const q = $('#oQ').value.trim().toLowerCase(), kset = new Set(oKts), rmax = +$('#oR').value || 9, days = +$('#oDays').value || 2;
@@ -309,7 +317,7 @@ document.querySelectorAll('.lsw button[data-l]').forEach(b => b.addEventListener
   for (const [k, l] of Object.entries(LAYERS)) { if (k === b.dataset.l) l.addTo(MAP); else MAP.removeLayer(l) }
   document.querySelectorAll('.lsw button[data-l]').forEach(x => x.setAttribute('aria-pressed', x === b)) }));
 $('#locate').addEventListener('click', () => { if (!MAP || !navigator.geolocation) return;
-  navigator.geolocation.getCurrentPosition(p => { const ll = [p.coords.latitude, p.coords.longitude]; MAP.setView(ll, 13); L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#e63946', fillOpacity: 1 }).addTo(markers) }, () => alert('Standort nicht verfügbar.'), { enableHighAccuracy: true, timeout: 10000 }) });
+  navigator.geolocation.getCurrentPosition(p => { const ll = [p.coords.latitude, p.coords.longitude]; MAP.setView(ll, 13); L.circleMarker(ll, { radius: 7, color: '#fff', weight: 2, fillColor: '#e63946', fillOpacity: 1 }).addTo(markers) }, () => toast('Standort nicht verfügbar'), { enableHighAccuracy: true, timeout: 10000 }) });
 
 /* ---------- Info-Tab ---------- */
 const KTS = ['AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH'];
@@ -339,7 +347,7 @@ function renderInfo() {
   $('#iSum').textContent = `${list.length} Arten · letzte ${S.days} Tage · ${rTxt} · ${ktTxt}${geholt ? ' · geholt ' + geholt : ''}`;
   $('#iList').innerHTML = list.map(x => { const h = photoName(x.sp.n), open = iOpen === x.i;
     const pls = open ? x.pls.sort((a, b) => b.d.localeCompare(a.d)).map(p => `<div class="pl"><div><b>${esc(p.o)}</b></div><div class="sm">${esc(fmtDay(p.d))}${p.c ? ' · ' + esc(p.c) + ' Ind.' : ''}</div>
-      <div class="row"><a class="btn pri lk" href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ↗</a><a class="btn lk" href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo ↗</a></div></div>`).join('') : '';
+      <div class="row"><a class="btn pri lk" href="${esc(gmaps(p.a, p.b))}" target="_blank" rel="noopener">Google Maps ${ICON.ext}</a><a class="btn lk" href="${esc(topo(p.a, p.b))}" target="_blank" rel="noopener">swisstopo ${ICON.ext}</a></div></div>`).join('') : '';
     return `<article class="isp"><button data-i="${x.i}" aria-expanded="${open}"><b>${esc(x.sp.n)}</b><span class="rb r${x.sp.r}">${esc(RLAB[x.sp.r] || '')}</span>
       <span class="sm">${x.pls.length} ${x.pls.length === 1 ? 'Ort' : 'Orte'} · zuletzt ${esc(fmtDay(x.last))}${h === 1 ? ' · <span class="tag new">Noch kein Foto</span>' : ''}</span></button>
       ${open ? `<div class="pls"><div class="row"><button class="btn" data-map="${esc(x.sp.n)}">Alle Orte auf der Karte</button></div>${pls}</div>` : ''}</article>` }).join('');
@@ -352,7 +360,7 @@ $('#iSet').addEventListener('submit', async e => { e.preventDefault();
   const r = document.querySelector('input[name=iR]:checked');
   S = cleanS({ kt: [...document.querySelectorAll('#iKt input:checked')].map(c => c.value), rar: r ? r.value : 3, days: $('#iDays').value, start: $('#iStart').value });
   try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (er) {}
-  try { if (uid) await setDoc(doc(fs, `users/${uid}/settings/main`), S); $('#iBusy').textContent = 'Gespeichert ✓'; $('#iSet').hidden = true; $('#iSetBtn').setAttribute('aria-expanded', 'false') }
+  try { if (uid) await setDoc(doc(fs, `users/${uid}/settings/main`), S); $('#iBusy').textContent = 'Gespeichert.'; $('#iSet').hidden = true; $('#iSetBtn').setAttribute('aria-expanded', 'false') }
   catch (er) { $('#iBusy').textContent = 'Nur auf diesem Gerät gespeichert.' }
   renderInfo() });
 $('#iList').addEventListener('click', e => {
@@ -377,14 +385,59 @@ $('#oKtNone').addEventListener('click', () => setOKts([]));
 $('#oKtInfo').addEventListener('click', () => setOKts(S.kt));
 try { const v = JSON.parse(localStorage.getItem('oKts') || 'null'); setOKts(Array.isArray(v) ? v : S.kt, false) } catch (e) { setOKts(S.kt, false) }
 
+const RARTAB = {"Dendrocopos major":5,"Buntspecht":5,"Dendrocoptes medius":3,"Mittelspecht":3,"Nannus troglodytes":5,"Zaunkönig":5,"Turdus viscivorus":5,"Misteldrossel":5,"Poecile palustris":5,"Sumpfmeise":5,"Garrulus glandarius":5,"Eichelhäher":5,"Regulus ignicapilla":4,"Sommergoldhähnchen":4,"Mareca penelope":3,"Pfeifente":3,"Anas crecca":4,"Krickente":4,"Spatula clypeata":3,"Löffelente":3,"Alcedo atthis":3,"Eisvogel":3,"Regulus regulus":5,"Wintergoldhähnchen":5,"Passer montanus":5,"Feldsperling":5,"Chloris chloris":5,"Grünfink":5,"Anser anser":3,"Graugans":3,"Tadorna tadorna":3,"Brandgans":3,"Ardea alba":3,"Silberreiher":3,"Turdus iliacus":3,"Rotdrossel":3,"Streptopelia decaocto":5,"Türkentaube":5,"Milvus milvus":5,"Rotmilan":5,"Picus viridis":5,"Grünspecht":5,"Pica pica":5,"Elster":5,"Sylvia atricapilla":5,"Mönchsgrasmücke":5,"Coccothraustes coccothraustes":4,"Kernbeisser":4,"Cygnus olor":5,"Höckerschwan":5,"Anas platyrhynchos":5,"Stockente":5,"Mareca strepera":4,"Schnatterente":4,"Aythya ferina":4,"Tafelente":4,"Aythya fuligula":5,"Reiherente":5,"Podiceps cristatus":5,"Haubentaucher":5,"Phalacrocorax carbo":5,"Kormoran":5,"Ardea cinerea":5,"Graureiher":5,"Accipiter nisus":3,"Sperber":3,"Buteo buteo":5,"Mäusebussard":5,"Falco tinnunculus":5,"Turmfalke":5,"Gallinula chloropus":4,"Teichhuhn":4,"Fulica atra":5,"Blässhuhn":5,"Vanellus vanellus":3,"Kiebitz":3,"Chroicocephalus ridibundus":5,"Lachmöwe":5,"Larus fuscus":3,"Heringsmöwe":3,"Larus michahellis":5,"Mittelmeermöwe":5,"Columba palumbus":5,"Ringeltaube":5,"Erithacus rubecula":5,"Rotkehlchen":5,"Turdus merula":5,"Amsel":5,"Phylloscopus collybita":5,"Zilpzalp":5,"Cyanistes caeruleus":5,"Blaumeise":5,"Parus major":5,"Kohlmeise":5,"Corvus corone corone":5,"Rabenkrähe":5,"Passer domesticus":5,"Haussperling":5,"Fringilla coelebs":5,"Buchfink":5,"Spinus spinus":4,"Erlenzeisig":4,"Aegithalos caudatus":5,"Schwanzmeise":5,"Lophophanes cristatus":5,"Haubenmeise":5,"Periparus ater":5,"Tannenmeise":5,"Pyrrhula pyrrhula":4,"Gimpel":4,"Turdus pilaris":5,"Wacholderdrossel":5,"Rallus aquaticus":3,"Wasserralle":3,"Sturnus vulgaris":5,"Star":5,"Netta rufina":4,"Kolbenente":4,"Mergus merganser":5,"Gänsesäger":5,"Corvus corax":5,"Kolkrabe":5,"Fringilla montifringilla":4,"Bergfink":4,"Circus macrourus":1,"Steppenweihe":1,"Gavia arctica":3,"Prachttaucher":3,"Tachybaptus ruficollis":4,"Zwergtaucher":4,"Botaurus stellaris":3,"Rohrdommel":3,"Astur gentilis":3,"Habicht":3,"Actitis hypoleucos":3,"Flussuferläufer":3,"Dryocopus martius":4,"Schwarzspecht":4,"Motacilla cinerea":4,"Gebirgsstelze":4,"Motacilla alba":5,"Bachstelze":5,"Sitta europaea":5,"Kleiber":5,"Certhia brachydactyla":5,"Gartenbaumläufer":5,"Pyrrhocorax graculus":5,"Alpendohle":5,"Circus cyaneus":3,"Kornweihe":3,"Aythya nyroca":3,"Moorente":3,"Haliaeetus albicilla":1,"Seeadler":1,"Microcarbo pygmaeus":1,"Zwergscharbe":1,"Aquila chrysaetos":3,"Steinadler":3,"Loxia curvirostra":5,"Fichtenkreuzschnabel":5,"Nucifraga caryocatactes":5,"Tannenhäher":5,"Strix aluco":3,"Waldkauz":3,"Gallinago gallinago":3,"Bekassine":3,"Phoenicurus ochruros":5,"Hausrotschwanz":5,"Pluvialis apricaria":2,"Goldregenpfeifer":2,"Anthus pratensis":3,"Wiesenpieper":3,"Larus canus":3,"Sturmmöwe":3,"Falco peregrinus":3,"Wanderfalke":3,"Falco cherrug":1,"Würgfalke":1,"Carduelis carduelis":5,"Stieglitz":5,"Anthus spinoletta":4,"Bergpieper":4,"Turdus philomelos":5,"Singdrossel":5,"Coloeus monedula":4,"Dohle":4,"Corvus frugilegus":5,"Saatkrähe":5,"Emberiza citrinella":4,"Goldammer":4,"Schoeniclus schoeniclus":4,"Rohrammer":4,"Cinclus cinclus":4,"Wasseramsel":4,"Larus sp.":4,"unbest. Grossmöwe":4,"Anas acuta":3,"Spiessente":3,"Podiceps nigricollis":4,"Schwarzhalstaucher":4,"Emberiza cia":3,"Zippammer":3,"Cisticola juncidis":1,"Zistensänger":1,"Clangula hyemalis":2,"Eisente":2,"Mergus serrator":3,"Mittelsäger":3,"Columba livia f. domestica":5,"Strassentaube":5,"Emberiza leucocephalos":1,"Fichtenammer":1,"Certhia familiaris":5,"Waldbaumläufer":5,"Circus aeruginosus":3,"Rohrweihe":3,"Cygnus cygnus":3,"Singschwan":3,"Calidris alpina":3,"Alpenstrandläufer":3,"Numenius arquata":3,"Grosser Brachvogel":3,"Ardea ibis":3,"Kuhreiher":3,"Alauda arvensis":4,"Feldlerche":4,"Linaria cannabina":4,"Bluthänfling":4,"Ciconia ciconia":4,"Weissstorch":4,"Prunella modularis":4,"Heckenbraunelle":4,"Dryobates minor":3,"Kleinspecht":3,"Lanius excubitor":3,"Raubwürger":3,"Gavia immer":2,"Eistaucher":2,"Anser albifrons":2,"Blässgans":2,"Bucephala clangula":4,"Schellente":4,"Grus grus":3,"Kranich":3,"Columba oenas":3,"Hohltaube":3,"Hirundo rustica":5,"Rauchschwalbe":5,"Cettia cetti":1,"Seidensänger":1,"Panurus biarmicus":3,"Bartmeise":3,"Saxicola rubicola":3,"Schwarzkehlchen":3,"Serinus serinus":4,"Girlitz":4,"Poecile montanus rhenanus / salicarius":3,"Weidenmeise":3,"Circus sp.":3,"unbest. Weihe":3,"Tyto alba":3,"Schleiereule":3,"Aythya marila":2,"Bergente":2,"Podiceps auritus":2,"Ohrentaucher":2,"Gavia stellata":3,"Sterntaucher":3,"Poecile montanus":4,"Mönchsmeise (Alpen-_oder_Weidenmeise)":4,"Aythya ferina x nyroca":3,"Hybrid Tafel- x Moorente":3,"Larus cachinnans":3,"Steppenmöwe":3,"Phasianus colchicus":3,"Jagdfasan":3,"Anser cf. domestica":5,"Hausgans":5,"Aythya fuligula x nyroca":3,"Hybrid Reiher- x Moorente":3,"Somateria mollissima":3,"Eiderente":3,"Podiceps grisegena":3,"Rothalstaucher":3,"Emberiza cirlus":3,"Zaunammer":3,"Acanthis flammea cabaret":3,"Alpenbirkenzeisig":3,"Lymnocryptes minimus":2,"Zwergschnepfe":2,"Tringa ochropus":3,"Waldwasserläufer":3,"Passeriformes sp.":5,"unbest. Sperlingsvogel":5,"Tichodroma muraria":3,"Mauerläufer":3,"Aythya ferina x fuligula":3,"Hybrid Tafel- x Reiherente":3,"Hydrocoloeus minutus":3,"Zwergmöwe":3,"Ptyonoprogne rupestris":3,"Felsenschwalbe":3,"Aves sp.":5,"unbestimmter Vogel":5,"Ichthyaetus melanocephalus":3,"Schwarzkopfmöwe":3,"Corvus corone cornix":5,"Nebelkrähe":5,"Passer italiae":4,"Italiensperling":4,"Aythya fuligula x marila":3,"Hybrid Reiher- x Bergente":3,"Larus argentatus":2,"Silbermöwe":2,"Anas platyrhynchos f. domestica":5,"Hausente":5,"Melanitta fusca":3,"Samtente":3,"Falco columbarius":3,"Merlin":3,"Turdus torquatus":4,"Ringdrossel":4,"Carduelis citrinella":3,"Zitronenzeisig":3,"Aegithalos caudatus caudatus":2,"Schwanzmeise (ssp. caudatus)":2,"Scolopax rusticola":3,"Waldschnepfe":3,"Fringillidae sp.":4,"Fink, unbestimmt":4,"Haselhuhn":4,"Tetrastes bonasia":4,"Alpenschneehuhn":4,"Lagopus muta":4,"Auerhuhn":4,"Tetrao urogallus":4,"Birkhuhn":4,"Lyrurus tetrix":4,"Wachtel":4,"Coturnix coturnix":4,"Steinhuhn":4,"Alectoris graeca":4,"Rebhuhn":4,"Perdix perdix":4,"Ziegenmelker":4,"Caprimulgus europaeus":4,"Alpensegler":4,"Tachymarptis melba":4,"Mauersegler":4,"Apus apus":4,"Fahlsegler":4,"Apus pallidus":4,"Kuckuck":4,"Cuculus canorus":4,"Turteltaube":4,"Streptopelia turtur":4,"Wachtelkönig":4,"Crex crex":4,"Tüpfelsumpfhuhn":4,"Porzana porzana":4,"Kleines Sumpfhuhn":4,"Zapornia parva":4,"Flussregenpfeifer":4,"Charadrius dubius":4,"Flussseeschwalbe":4,"Sterna hirundo":4,"Zwergdommel":4,"Botaurus minutus":4,"Purpurreiher":4,"Ardea purpurea":4,"Wespenbussard":4,"Pernis apivorus":4,"Bartgeier":4,"Gypaetus barbatus":4,"Schlangenadler":4,"Circaetus gallicus":4,"Schwarzmilan":4,"Milvus migrans":4,"Raufusskauz":4,"Aegolius funereus":4,"Sperlingskauz":4,"Glaucidium passerinum":4,"Steinkauz":4,"Athene noctua":4,"Zwergohreule":4,"Otus scops":4,"Waldohreule":4,"Asio otus":4,"Uhu":4,"Bubo bubo":4,"Wiedehopf":4,"Upupa epops":4,"Bienenfresser":4,"Merops apiaster":4,"Wendehals":4,"Jynx torquilla":4,"Dreizehenspecht":4,"Picoides tridactylus":4,"Weissrückenspecht":4,"Dendrocopos leucotos":4,"Grauspecht":4,"Picus canus":4,"Baumfalke":4,"Falco subbuteo":4,"Pirol":4,"Oriolus oriolus":4,"Neuntöter":4,"Lanius collurio":4,"Alpenkrähe":4,"Pyrrhocorax pyrrhocorax":4,"Corvus corone":4,"Corvus cornix":4,"Mönchsmeise":4,"Heidelerche":4,"Lullula arborea":4,"Uferschwalbe":4,"Riparia riparia":4,"Mehlschwalbe":4,"Delichon urbicum":4,"Waldlaubsänger":4,"Phylloscopus sibilatrix":4,"Berglaubsänger":4,"Phylloscopus bonelli":4,"Fitis":4,"Phylloscopus trochilus":4,"Drosselrohrsänger":4,"Acrocephalus arundinaceus":4,"Teichrohrsänger":4,"Acrocephalus scirpaceus":4,"Sumpfrohrsänger":4,"Acrocephalus palustris":4,"Orpheusspötter":4,"Hippolais polyglotta":4,"Gelbspötter":4,"Hippolais icterina":4,"Rohrschwirl":4,"Locustella luscinioides":4,"Feldschwirl":4,"Locustella naevia":4,"Gartengrasmücke":4,"Sylvia borin":4,"Klappergrasmücke":4,"Curruca curruca":4,"Dorngrasmücke":4,"Curruca communis":4,"Troglodytes troglodytes":4,"Grauschnäpper":4,"Muscicapa striata":4,"Nachtigall":4,"Luscinia megarhynchos":4,"Blaukehlchen":4,"Luscinia svecica":4,"Trauerschnäpper":4,"Ficedula hypoleuca":4,"Halsbandschnäpper":4,"Ficedula albicollis":4,"Gartenrotschwanz":4,"Phoenicurus phoenicurus":4,"Steinrötel":4,"Monticola saxatilis":4,"Blaumerle":4,"Monticola solitarius":4,"Braunkehlchen":4,"Saxicola rubetra":4,"Steinschmätzer":4,"Oenanthe oenanthe":4,"Schneesperling":4,"Montifringilla nivalis":4,"Alpenbraunelle":4,"Prunella collaris":4,"Schafstelze":4,"Motacilla flava":4,"Brachpieper":4,"Anthus campestris":4,"Baumpieper":4,"Anthus trivialis":4,"Karmingimpel":4,"Carpodacus erythrinus":4,"Birkenzeisig":4,"Acanthis flammea":4,"Grauammer":4,"Emberiza calandra":4,"Emberiza schoeniclus":4,"Knäkente":4,"Spatula querquedula":4,"Zwergsäger":4,"Mergellus albellus":4,"Fischadler":4,"Pandion haliaetus":4};
+/* ---------- KML-Import (offizieller Export von ornitho.ch) ---------- */
+const MONATE = { januar: 1, februar: 2, 'märz': 3, maerz: 3, april: 4, mai: 5, juni: 6, juli: 7, august: 8, september: 9, oktober: 10, november: 11, dezember: 12,
+  janvier: 1, 'février': 2, mars: 3, avril: 4, juin: 6, juillet: 7, 'août': 8, septembre: 9, octobre: 10, novembre: 11, 'décembre': 12 };
+function kmlDate(t) { const m = String(t).match(/(\d{1,2})\.?\s+([A-Za-zÄÖÜäöüéû]+)\s+(\d{4})/); if (!m) return ''; const mo = MONATE[m[2].toLowerCase()]; return mo ? `${m[3]}-${String(mo).padStart(2, '0')}-${m[1].padStart(2, '0')}` : '' }
+const unent = s => String(s).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&amp;/g, '&');
+function parseKml(text) {
+  const rows = [];
+  for (const blk of String(text).split('<Placemark').slice(1)) {
+    const nm = (blk.match(/<name>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/name>/) || [])[1] || '';
+    const ds = unent((blk.match(/<description>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/description>/) || [])[1] || '');
+    const co = (blk.match(/<coordinates>\s*([-\d.]+)\s*,\s*([-\d.]+)/) || []);
+    const sp = ds.match(/<b>\s*([^<]+?)\s*<\/b>\s*<span[^>]*>\s*\(([^)]+)\)/);
+    const ort = (ds.match(/Ort<\/b>\s*:\s*<br\/?>\s*([^<]+?)\s*(?:-\s*[A-Za-zÄÖÜäöüé ]+\s*)?(?:\[[\d\s/.]+\])?\s*<br/) || [])[1] || '';
+    const d = kmlDate(ds.split('<br')[0]);
+    if (!sp || !co[1] || !d) continue;
+    const cnt = (nm.trim().match(/^(\S+)\s/) || [])[1] || '';
+    rows.push({ d, o: ort.replace(/\s*-\s*Schweiz\s*$/, '').trim(), a: +(+co[2]).toFixed(5), b: +(+co[1]).toFixed(5), n: sp[1].trim(), l: sp[2].trim(), r: RARTAB[sp[2].trim()] ?? RARTAB[sp[1].trim()] ?? 2, c: cnt === '1' ? '' : cnt });
+  }
+  return rows;
+}
+function rowsToPayload(rows, p) {
+  const out = {}, byDay = {};
+  for (const x of rows) (byDay[x.d] = byDay[x.d] || []).push(x);
+  for (const [day, list] of Object.entries(byDay)) {
+    const sp = [], si = {}, pl = {};
+    for (const x of list) {
+      const k = x.l + '|' + x.n; if (si[k] == null) { si[k] = sp.length; sp.push([x.n, x.l, x.r]) }
+      const pk = x.o + '|' + x.a + '|' + x.b; (pl[pk] = pl[pk] || [x.d, x.o, x.a, x.b, []])[4].push(x.c ? [si[k], x.c] : si[k]);
+    }
+    out[day] = JSON.stringify({ sp, pl: Object.values(pl) });
+  }
+  return { t: 'birding-orn', v: 2, at: new Date().toISOString(), p, days: out };
+}
+
+$('#iKml').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  $('#iImp').textContent = 'Lese KML-Datei …';
+  try {
+    const rows = parseKml(await f.text());
+    if (!rows.length) { $('#iImp').textContent = 'In dieser Datei wurden keine Beobachtungen gefunden. Ist es ein KML-Export von ornitho.ch?'; return }
+    await importOrn(rowsToPayload(rows, { src: 'kml', file: f.name.slice(0, 80) }));
+  } catch (er) { $('#iImp').textContent = 'Die Datei konnte nicht gelesen werden.' }
+});
+
 /* ---------- Import von ornitho.ch (über das Lesezeichen «Birding holen») ---------- */
-const BM_SRC = "(async () => {\n  if (!/(^|\\.)ornitho\\.ch$/.test(location.hostname)) { alert('Bitte zuerst ornitho.ch öffnen und dann «Birding holen» antippen.'); return }\n  const old = document.getElementById('birding-box'); if (old) old.remove();\n  let P = { d: 5, r: 3, k: null };\n  try { const m = location.hash.match(/birding=([^&]+)/); if (m) P = Object.assign(P, JSON.parse(decodeURIComponent(m[1]))) } catch (e) {}\n  const K = ['AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH'];\n  const days = Math.min(15, Math.max(1, +P.d || 5)), r = [2, 3, 9].includes(+P.r) ? +P.r : 3;\n  const ks = Array.isArray(P.k) && P.k.length ? P.k.filter(k => K.includes(k)) : K;\n  const box = document.createElement('div'); box.id = 'birding-box';\n  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:16px;transform:translateX(-50%);background:#163d2f;color:#fff;font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 18px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);width:min(92vw,430px)';\n  document.body.appendChild(box);\n  const btn = 'background:#f6c90e;color:#1d1603;border:0;border-radius:10px;height:40px;padding:0 14px;font-weight:700;font-size:15px;margin:10px 8px 0 0;cursor:pointer';\n  const say = h => { box.innerHTML = '<b style=\"font-size:17px\">Birding</b><br>' + h + '<br><button id=\"bh-x\" style=\"' + btn + ';background:#fff;color:#163d2f\">Schliessen</button>'; box.querySelector('#bh-x').onclick = () => box.remove() };\n  const rTxt = r === 2 ? 'seltene Arten' : r === 3 ? 'wenig häufige und seltene Arten' : 'alle Arten';\n  say(`Hole ${rTxt}, letzte ${days} Tage, ${ks.length === 26 ? 'ganze Schweiz' : ks.join(', ')} …`);\n  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0');\n  const cat = { never: 1, veryrare: 1, rare: 1, unusual: r >= 3 ? 1 : 0, escaped: 0, common: r >= 9 ? 1 : 0, verycommon: r >= 9 ? 1 : 0 };\n  const bits = K.map(k => ks.includes(k) ? '1' : '0').join('') + '0'.repeat(25);\n  const base = location.origin + '/index.php?m_id=1351&content=observations_by_page&backlink=skip&p_c=duration&p_cc=-&sp_tg=1'\n    + `&sp_DateSynth=${dd}.${mm}.${now.getFullYear()}&sp_DChoice=offset&sp_DOffset=${days}&sp_SChoice=category`\n    + Object.entries(cat).map(([k, v]) => `&sp_Cat[${k}]=${v}`).join('')\n    + '&sp_PChoice=canton&sp_cC=' + bits\n    + '&sp_FChoice=list&sp_FGraphFormat=auto&sp_FMapFormat=none&sp_FDisplay=DATE_PLACE_SPECIES&sp_FOrder=ALPHA&sp_FOrderListSpecies=ALPHA&sp_FListSpeciesChoice=DATA&sp_FOrderSynth=ALPHA&sp_FGraphChoice=DATA&sp_DFormat=DESC&sp_FAltScale=250&sp_FAltChoice=DATA&sp_FExportFormat=XLS&txid=1&mp_current_page=';\n  const RAR = { verycommon: 5, common: 4, unusual: 3, rare: 2, veryrare: 1, never: 0 };\n  const rows = [];\n  let p = 1;\n  for (; p <= 400; p++) {\n    let j = null;\n    try { j = await (await fetch(base + p, { credentials: 'include' })).json() } catch (e) {}\n    const data = j && j.data; if (!data || !data.length) break;\n    for (const x of data) {\n      if (x.is_hidden || x.is_admin_hidden) continue;\n      const sa = x.species_array || {}; if (sa.rarity === 'escaped') continue;\n      const n = String(sa.name || '').replace(/\\|/g, ''); if (!n || !x.lat || !x.lon) continue;\n      rows.push({ d: String(x.date_raw || '').slice(0, 10), o: (x.listSubmenu && x.listSubmenu.title) || '', a: +(+x.lat).toFixed(5), b: +(+x.lon).toFixed(5), n, l: sa.latin_name || '', r: RAR[sa.rarity] ?? 9, c: String(x.birds_count_raw || '') });\n    }\n    box.firstChild && (box.innerHTML = `<b style=\"font-size:17px\">Birding</b><br>Seite ${p} · ${rows.length} Meldungen …`);\n    await new Promise(z => setTimeout(z, 300));\n  }\n  if (!rows.length) { say('Keine Meldungen gefunden. Bist du auf ornitho.ch und ist die Seite vollständig geladen?'); return }\n  const out = {}, byDay = {};\n  for (const x of rows) (byDay[x.d] = byDay[x.d] || []).push(x);\n  for (const [day, list] of Object.entries(byDay)) {\n    const sp = [], si = {}, pl = {};\n    for (const x of list) {\n      const k = x.l + '|' + x.n; if (si[k] == null) { si[k] = sp.length; sp.push([x.n, x.l, x.r]) }\n      const pk = x.o + '|' + x.a + '|' + x.b; (pl[pk] = pl[pk] || [x.d, x.o, x.a, x.b, []])[4].push(x.c && x.c !== '1' ? [si[k], x.c] : si[k]);\n    }\n    out[day] = JSON.stringify({ sp, pl: Object.values(pl) });\n  }\n  const payload = { t: 'birding-orn', v: 2, at: new Date().toISOString(), p: { d: days, r, k: ks }, days: out };\n  let ok = false;\n  if (window.opener) {\n    const ack = new Promise(res => { const h = e => { if (e.data && e.data.t === 'birding-ok') { removeEventListener('message', h); res(true) } }; addEventListener('message', h); setTimeout(() => res(false), 4000) });\n    try { window.opener.postMessage(payload, '*'); ok = await ack } catch (e) {}\n  }\n  if (ok) { say(`✓ ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }\n  const txt = JSON.stringify(payload);\n  say(`${rows.length} Meldungen geholt. Tippe auf «Kopieren», gehe zurück in die App und tippe dort im Info-Tab auf «Daten einfügen».<br><button id=\"bh-c\" style=\"${btn}\">Kopieren</button><textarea id=\"bh-t\" readonly style=\"width:100%;height:60px;margin-top:10px;font-size:12px;border-radius:8px;border:0;padding:6px\"></textarea>`);\n  const ta = box.querySelector('#bh-t'); ta.value = txt;\n  box.querySelector('#bh-c').onclick = async ev => {\n    const b = ev.target;\n    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert ✓' }\n    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }\n  };\n})();";
+const BM_SRC = "(async () => {\n  if (!/(^|\\.)ornitho\\.ch$/.test(location.hostname)) { alert('Bitte zuerst ornitho.ch öffnen und dann «Birding holen» antippen.'); return }\n  const old = document.getElementById('birding-box'); if (old) old.remove();\n  let P = { d: 5, r: 3, k: null };\n  try { const m = location.hash.match(/birding=([^&]+)/); if (m) P = Object.assign(P, JSON.parse(decodeURIComponent(m[1]))) } catch (e) {}\n  const K = ['AG','AI','AR','BE','BL','BS','FR','GE','GL','GR','JU','LU','NE','NW','OW','SG','SH','SO','SZ','TG','TI','UR','VD','VS','ZG','ZH'];\n  const days = Math.min(15, Math.max(1, +P.d || 5)), r = [2, 3, 9].includes(+P.r) ? +P.r : 3;\n  const ks = Array.isArray(P.k) && P.k.length ? P.k.filter(k => K.includes(k)) : K;\n  const box = document.createElement('div'); box.id = 'birding-box';\n  box.style.cssText = 'position:fixed;z-index:2147483647;left:50%;top:16px;transform:translateX(-50%);background:#163d2f;color:#fff;font:15px/1.45 system-ui,-apple-system,sans-serif;padding:16px 18px;border-radius:14px;box-shadow:0 8px 28px rgba(0,0,0,.45);width:min(92vw,430px)';\n  document.body.appendChild(box);\n  const btn = 'background:#f6c90e;color:#1d1603;border:0;border-radius:10px;height:40px;padding:0 14px;font-weight:700;font-size:15px;margin:10px 8px 0 0;cursor:pointer';\n  const say = h => { box.innerHTML = '<b style=\"font-size:17px\">Birding</b><br>' + h + '<br><button id=\"bh-x\" style=\"' + btn + ';background:#fff;color:#163d2f\">Schliessen</button>'; box.querySelector('#bh-x').onclick = () => box.remove() };\n  const rTxt = r === 2 ? 'seltene Arten' : r === 3 ? 'wenig häufige und seltene Arten' : 'alle Arten';\n  say(`Hole ${rTxt}, letzte ${days} Tage, ${ks.length === 26 ? 'ganze Schweiz' : ks.join(', ')} …`);\n  const now = new Date(), dd = String(now.getDate()).padStart(2, '0'), mm = String(now.getMonth() + 1).padStart(2, '0');\n  const cat = { never: 1, veryrare: 1, rare: 1, unusual: r >= 3 ? 1 : 0, escaped: 0, common: r >= 9 ? 1 : 0, verycommon: r >= 9 ? 1 : 0 };\n  const bits = K.map(k => ks.includes(k) ? '1' : '0').join('') + '0'.repeat(25);\n  const base = location.origin + '/index.php?m_id=1351&content=observations_by_page&backlink=skip&p_c=duration&p_cc=-&sp_tg=1'\n    + `&sp_DateSynth=${dd}.${mm}.${now.getFullYear()}&sp_DChoice=offset&sp_DOffset=${days}&sp_SChoice=category`\n    + Object.entries(cat).map(([k, v]) => `&sp_Cat[${k}]=${v}`).join('')\n    + '&sp_PChoice=canton&sp_cC=' + bits\n    + '&sp_FChoice=list&sp_FGraphFormat=auto&sp_FMapFormat=none&sp_FDisplay=DATE_PLACE_SPECIES&sp_FOrder=ALPHA&sp_FOrderListSpecies=ALPHA&sp_FListSpeciesChoice=DATA&sp_FOrderSynth=ALPHA&sp_FGraphChoice=DATA&sp_DFormat=DESC&sp_FAltScale=250&sp_FAltChoice=DATA&sp_FExportFormat=XLS&txid=1&mp_current_page=';\n  const RAR = { verycommon: 5, common: 4, unusual: 3, rare: 2, veryrare: 1, never: 0 };\n  const rows = [];\n  let p = 1;\n  for (; p <= 400; p++) {\n    let j = null;\n    try { j = await (await fetch(base + p, { credentials: 'include' })).json() } catch (e) {}\n    const data = j && j.data; if (!data || !data.length) break;\n    for (const x of data) {\n      if (x.is_hidden || x.is_admin_hidden) continue;\n      const sa = x.species_array || {}; if (sa.rarity === 'escaped') continue;\n      const n = String(sa.name || '').replace(/\\|/g, ''); if (!n || !x.lat || !x.lon) continue;\n      rows.push({ d: String(x.date_raw || '').slice(0, 10), o: (x.listSubmenu && x.listSubmenu.title) || '', a: +(+x.lat).toFixed(5), b: +(+x.lon).toFixed(5), n, l: sa.latin_name || '', r: RAR[sa.rarity] ?? 9, c: String(x.birds_count_raw || '') });\n    }\n    box.firstChild && (box.innerHTML = `<b style=\"font-size:17px\">Birding</b><br>Seite ${p} · ${rows.length} Meldungen …`);\n    await new Promise(z => setTimeout(z, 300));\n  }\n  if (!rows.length) { say('Keine Meldungen gefunden. Bist du auf ornitho.ch und ist die Seite vollständig geladen?'); return }\n  const out = {}, byDay = {};\n  for (const x of rows) (byDay[x.d] = byDay[x.d] || []).push(x);\n  for (const [day, list] of Object.entries(byDay)) {\n    const sp = [], si = {}, pl = {};\n    for (const x of list) {\n      const k = x.l + '|' + x.n; if (si[k] == null) { si[k] = sp.length; sp.push([x.n, x.l, x.r]) }\n      const pk = x.o + '|' + x.a + '|' + x.b; (pl[pk] = pl[pk] || [x.d, x.o, x.a, x.b, []])[4].push(x.c && x.c !== '1' ? [si[k], x.c] : si[k]);\n    }\n    out[day] = JSON.stringify({ sp, pl: Object.values(pl) });\n  }\n  const payload = { t: 'birding-orn', v: 2, at: new Date().toISOString(), p: { d: days, r, k: ks }, days: out };\n  let ok = false;\n  if (window.opener) {\n    const ack = new Promise(res => { const h = e => { if (e.data && e.data.t === 'birding-ok') { removeEventListener('message', h); res(true) } }; addEventListener('message', h); setTimeout(() => res(false), 4000) });\n    try { window.opener.postMessage(payload, '*'); ok = await ack } catch (e) {}\n  }\n  if (ok) { say(`Fertig: ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }\n  const txt = JSON.stringify(payload);\n  say(`${rows.length} Meldungen geholt. Tippe auf «Kopieren», gehe zurück in die App und tippe dort im Info-Tab auf «Daten einfügen».<br><button id=\"bh-c\" style=\"${btn}\">Kopieren</button><textarea id=\"bh-t\" readonly style=\"width:100%;height:60px;margin-top:10px;font-size:12px;border-radius:8px;border:0;padding:6px\"></textarea>`);\n  const ta = box.querySelector('#bh-t'); ta.value = txt;\n  box.querySelector('#bh-c').onclick = async ev => {\n    const b = ev.target;\n    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert' }\n    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }\n  };\n})();";
 const BM_URL = 'javascript:' + encodeURIComponent(BM_SRC);
 $('#bmLink').href = BM_URL;
 $('#bmLink').addEventListener('click', e => { e.preventDefault(); $('#iImp').textContent = 'Diesen Knopf nicht anklicken, sondern mit der Maus in die Lesezeichenleiste ziehen.' });
 $('#bmCopy').addEventListener('click', async e => { const b = e.target;
-  try { await navigator.clipboard.writeText(BM_URL); b.textContent = 'Kopiert ✓' }
-  catch (er) { const t = document.createElement('textarea'); t.value = BM_URL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Kopieren nicht möglich' } t.remove() } });
+  try { await navigator.clipboard.writeText(BM_URL); b.textContent = 'Kopiert' }
+  catch (er) { const t = document.createElement('textarea'); t.value = BM_URL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Kopiert' } catch (e2) { b.textContent = 'Kopieren nicht möglich' } t.remove() } });
 $('#iFetch').addEventListener('click', () => {
   const q = encodeURIComponent(JSON.stringify({ d: S.days, r: S.rar, k: S.kt }));
   window.open(`https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${S.days}#birding=${q}`, '_blank');
@@ -412,7 +465,7 @@ async function importOrn(v) {
     const snap = await getDocs(collection(fs, 'orn'));
     for (const x of snap.docs) if (!keep.has(x.id)) await deleteDoc(x.ref);
     await loadOrn();
-    $('#iImp').textContent = `✓ Meldungen übernommen (${entries.length} ${entries.length === 1 ? 'Tag' : 'Tage'}).`;
+    $('#iImp').textContent = `Meldungen übernommen (${entries.length} ${entries.length === 1 ? 'Tag' : 'Tage'}).`;
     if (view !== 'info') { location.hash = 'info'; setView('info') }
     return true;
   } catch (e) { $('#iImp').textContent = 'Speichern fehlgeschlagen: ' + (e && (e.code || e.message)); return false }

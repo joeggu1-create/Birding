@@ -54,13 +54,13 @@
     const ack = new Promise(res => { const h = e => { if (e.data && e.data.t === 'birding-ok') { removeEventListener('message', h); res(true) } }; addEventListener('message', h); setTimeout(() => res(false), 4000) });
     try { window.opener.postMessage(payload, '*'); ok = await ack } catch (e) {}
   }
-  if (ok) { say(`✓ ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }
+  if (ok) { say(`Fertig: ${rows.length} Meldungen in deine App übertragen. Du kannst dieses Fenster schliessen.`); return }
   const txt = JSON.stringify(payload);
   say(`${rows.length} Meldungen geholt. Tippe auf «Kopieren», gehe zurück in die App und tippe dort im Info-Tab auf «Daten einfügen».<br><button id="bh-c" style="${btn}">Kopieren</button><textarea id="bh-t" readonly style="width:100%;height:60px;margin-top:10px;font-size:12px;border-radius:8px;border:0;padding:6px"></textarea>`);
   const ta = box.querySelector('#bh-t'); ta.value = txt;
   box.querySelector('#bh-c').onclick = async ev => {
     const b = ev.target;
-    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert ✓' }
-    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert ✓' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }
+    try { await navigator.clipboard.writeText(txt); b.textContent = 'Kopiert' }
+    catch (e) { ta.focus(); ta.select(); ta.setSelectionRange(0, txt.length); try { document.execCommand('copy'); b.textContent = 'Kopiert' } catch (e2) { b.textContent = 'Bitte Text markieren und kopieren' } }
   };
 })();

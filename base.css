@@ -189,3 +189,17 @@ h1,h2,.count b{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spa
 .ktsel{border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--bg);flex:1 1 100%}
 .ktsel summary{cursor:pointer;height:44px;display:flex;align-items:center;font-weight:500}
 .ktsel[open]{padding-bottom:12px}
+/* Ausgeblendete Elemente immer verstecken (z. B. Login nach der Anmeldung) */
+[hidden]{display:none!important}
+/* Symbole statt Emojis */
+.ic{width:1.1em;height:1.1em;vertical-align:-.2em;flex:none}
+.btn .ic,.lsw .ic{margin-right:2px}
+.lk .ic{margin-left:4px;margin-right:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.strip i .ic{width:14px;height:14px;color:#f6c90e;filter:drop-shadow(0 1px 1px rgba(0,0,0,.6))}
+#who{display:inline-flex;align-items:center;gap:5px}
+/* Hinweis-Meldung (z. B. «Erfolgreich angemeldet») */
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:50;
+  background:#163d2f;color:#fff;padding:12px 18px;border-radius:12px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);display:flex;align-items:center;gap:8px;transition:opacity .25s,transform .25s}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast .ic{color:#f6c90e}
