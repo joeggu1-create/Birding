@@ -214,3 +214,70 @@ h1,h2,.count b{font-family:Inter,system-ui,sans-serif;font-weight:700;letter-spa
 .acct button{height:auto;min-height:32px;padding:5px 12px;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;line-height:1.2}
 #who{min-width:0;overflow-wrap:anywhere;text-align:right}
 @media(max-width:430px){.acct #who{order:3;flex-basis:100%;justify-content:flex-start;text-align:left;margin-left:0}}
+
+.fetchopt{gap:10px}
+.fetchopt label{display:flex;flex-direction:column;gap:4px;flex:1 1 160px}
+.hint{background:#fff6cc;color:#3d3200;border:1px solid #f6c90e;border-radius:10px;padding:8px 12px}
+.hint a{color:#163d2f;font-weight:600}
+
+/* v14: eigene Sichtungen + Vorschläge */
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;vertical-align:-1px;margin:0 3px 0 6px;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+.d-orn{background:#163d2f}.d-rare{background:#f6c90e;border-color:#1a1400}.d-own{background:#2f80ed}
+.legend .dot:first-child{margin-left:0}
+#ownTg .dot{margin:0 2px 0 0}
+#ownTg[aria-pressed=false]{opacity:.65}
+.ownm{background:#2f80ed;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 5px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font:700 13px/1 Inter,system-ui,sans-serif}
+.pop.own b{color:#1d5fc0}
+.olist{list-style:none;margin:6px 0;padding:0;max-height:180px;overflow:auto}
+.olist li{padding:5px 0;border-top:1px solid #e6ece9}
+.olist li b{color:inherit}
+.acw{position:relative}
+.sug{position:absolute;left:0;right:0;top:100%;z-index:50;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.18);margin-top:4px;overflow:hidden;max-height:320px;overflow-y:auto}
+.sug button{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid #eef2f0;padding:12px 14px;font:500 16px/1.2 Inter,system-ui,sans-serif;color:#163d2f;cursor:pointer}
+.sug button:first-child{border-top:0}
+.sug button:hover,.sug button:active{background:#f3f7f5}
+
+/* v15: offline */
+.offl{background:#f6c90e;color:#1d1603;font-weight:700;font-size:13px;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.tsave{align-items:center;margin-top:8px}
+.tsave .sm{flex:1 1 200px}
+
+.clu{background:#163d2f;border:3px solid #fff;border-radius:50%;box-shadow:0 1px 6px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;color:#fff;font:700 14px/1 Inter,system-ui,sans-serif}
+.clu.rare{border-color:#f6c90e;box-shadow:0 0 0 2px #1a1400,0 1px 6px rgba(0,0,0,.45)}
+.leaflet-popup-content hr{border:0;border-top:1px solid #e6ece9;margin:8px 0}
+.bk{margin-top:22px}
+.leaflet-popup-content{max-height:60vh;overflow-y:auto}
+
+/* v16: Ansicht Fotoliste */
+.vpanel{flex-basis:100%;display:flex;flex-wrap:wrap;gap:12px 22px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.vpanel>div{display:flex;flex-direction:column;gap:6px}
+.vpanel .seg{width:max-content;max-width:100%;flex-wrap:wrap}
+@media(max-width:600px){.vpanel .wide{display:none}}
+#viewBtn{display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.grid.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.grid.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.grid.c5{grid-template-columns:repeat(5,minmax(0,1fr))}
+.grid.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.grp{grid-column:1/-1;display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:18px;font-weight:700;margin:14px 2px 0;padding-bottom:6px;border-bottom:2px solid var(--line);color:var(--deep)}
+.grp:first-child{margin-top:0}
+.grp span{font-size:13px;font-weight:600;color:var(--mute)}
+@media(max-width:600px){
+  .grid.c3,.grid.c4{gap:7px}
+  .grid.c3 .sp,.grid.c4 .sp{border-radius:11px}
+  .grid.c3 .sp .t{padding:6px 7px 8px}.grid.c3 .sp b{font-size:13px}
+  .grid.c4 .sp .t{padding:5px 5px 6px}.grid.c4 .sp b{font-size:11px;line-height:1.2;overflow-wrap:anywhere;hyphens:auto}
+  .grid.c3 .sp.done::after,.grid.c4 .sp.done::after{top:5px;right:5px;width:18px;height:18px;background-size:12px}
+  .grid.c3 .nb i,.grid.c4 .nb i{display:none}
+  .grid.c4 .nb{font-size:10px;padding:1px 5px}
+}
+.nb i{font-style:normal}
+@media(max-width:600px){
+  .tin .seg[aria-label=Filter]{flex:1 1 100%}
+  .tin .seg[aria-label=Filter] button{flex:1}
+  .tin #addBtn,.tin #viewBtn{flex:1 1 0}
+}
+
+.okmsg{display:inline-flex;align-items:center;gap:5px;color:#1f8a4c;font-weight:600;font-size:14px;opacity:0;transform:translateY(3px);transition:opacity .25s,transform .25s;pointer-events:none}
+.okmsg.on{opacity:1;transform:none}
+.okmsg .ic{width:16px;height:16px}

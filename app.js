@@ -1,11 +1,15 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-import { getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=12";
+import { firebaseConfig } from "./config.js?v=17";
 
 const fb = initializeApp(firebaseConfig);
-const auth = getAuth(fb), fs = getFirestore(fb), st = getStorage(fb);
+const auth = getAuth(fb), st = getStorage(fb);
+// Offline: Firestore speichert alle Daten zusätzlich auf dem Gerät und überträgt Änderungen, sobald wieder Netz da ist.
+let fs; try { fs = initializeFirestore(fb, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }) } catch (e) { fs = getFirestore(fb) }
+const online = () => navigator.onLine !== false;
+const bg = p => p.catch(e => { console.warn(e); toast('Speichern auf dem Server fehlgeschlagen') });
 
 /* ---------- Helfer ---------- */
 const ICON = {"gear": "<svg class=\"ic\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z\"/></svg>", "pin": "<svg class=\"ic\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z\"/><circle cx=\"12\" cy=\"10\" r=\"2.5\"/></svg>", "ext": "<svg class=\"ic\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M7 17L17 7M9 7h8v8\"/></svg>", "check": "<svg class=\"ic\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M5 12.5l4.5 4.5L19 7.5\"/></svg>", "star": "<svg class=\"ic\" width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3 6.1 20.6l1.3-6.6L2.5 9.4l6.6-.8z\"/></svg>"};
@@ -18,9 +22,9 @@ const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40c7-1 11
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const today = () => new Date().toLocaleDateString('sv-SE');
 
-let BASE = [], uid = null, unsubs = [];
+let BASE = [["Schnatterente","Mareca strepera"],["Stockente","Anas platyrhynchos"],["Kolbenente","Netta rufina"],["Tafelente","Aythya ferina"],["Reiherente","Aythya fuligula"],["Gänsesäger","Mergus merganser"],["Graugans","Anser anser"],["Höckerschwan","Cygnus olor"],["Haselhuhn","Tetrastes bonasia"],["Alpenschneehuhn","Lagopus muta"],["Auerhuhn","Tetrao urogallus"],["Birkhuhn","Lyrurus tetrix"],["Wachtel","Coturnix coturnix"],["Steinhuhn","Alectoris graeca"],["Rebhuhn","Perdix perdix"],["Ziegenmelker","Caprimulgus europaeus"],["Alpensegler","Tachymarptis melba"],["Mauersegler","Apus apus"],["Fahlsegler","Apus pallidus"],["Kuckuck","Cuculus canorus"],["Hohltaube","Columba oenas"],["Ringeltaube","Columba palumbus"],["Strassentaube","Columba livia f. domestica"],["Turteltaube","Streptopelia turtur"],["Türkentaube","Streptopelia decaocto"],["Wasserralle","Rallus aquaticus"],["Wachtelkönig","Crex crex"],["Tüpfelsumpfhuhn","Porzana porzana"],["Teichhuhn","Gallinula chloropus"],["Blässhuhn","Fulica atra"],["Kleines Sumpfhuhn","Zapornia parva"],["Zwergtaucher","Tachybaptus ruficollis"],["Haubentaucher","Podiceps cristatus"],["Schwarzhalstaucher","Podiceps nigricollis"],["Kiebitz","Vanellus vanellus"],["Flussregenpfeifer","Charadrius dubius"],["Waldschnepfe","Scolopax rusticola"],["Flussuferläufer","Actitis hypoleucos"],["Lachmöwe","Chroicocephalus ridibundus"],["Mittelmeermöwe","Larus michahellis"],["Flussseeschwalbe","Sterna hirundo"],["Weissstorch","Ciconia ciconia"],["Kormoran","Phalacrocorax carbo"],["Zwergdommel","Botaurus minutus"],["Graureiher","Ardea cinerea"],["Purpurreiher","Ardea purpurea"],["Wespenbussard","Pernis apivorus"],["Bartgeier","Gypaetus barbatus"],["Schlangenadler","Circaetus gallicus"],["Steinadler","Aquila chrysaetos"],["Sperber","Accipiter nisus"],["Habicht","Astur gentilis"],["Rotmilan","Milvus milvus"],["Schwarzmilan","Milvus migrans"],["Mäusebussard","Buteo buteo"],["Schleiereule","Tyto alba"],["Raufusskauz","Aegolius funereus"],["Sperlingskauz","Glaucidium passerinum"],["Steinkauz","Athene noctua"],["Zwergohreule","Otus scops"],["Waldohreule","Asio otus"],["Uhu","Bubo bubo"],["Waldkauz","Strix aluco"],["Wiedehopf","Upupa epops"],["Eisvogel","Alcedo atthis"],["Bienenfresser","Merops apiaster"],["Wendehals","Jynx torquilla"],["Dreizehenspecht","Picoides tridactylus"],["Mittelspecht","Dendrocoptes medius"],["Kleinspecht","Dryobates minor"],["Buntspecht","Dendrocopos major"],["Weissrückenspecht","Dendrocopos leucotos"],["Schwarzspecht","Dryocopus martius"],["Grünspecht","Picus viridis"],["Grauspecht","Picus canus"],["Turmfalke","Falco tinnunculus"],["Baumfalke","Falco subbuteo"],["Wanderfalke","Falco peregrinus"],["Pirol","Oriolus oriolus"],["Neuntöter","Lanius collurio"],["Eichelhäher","Garrulus glandarius"],["Elster","Pica pica"],["Tannenhäher","Nucifraga caryocatactes"],["Alpenkrähe","Pyrrhocorax pyrrhocorax"],["Alpendohle","Pyrrhocorax graculus"],["Dohle","Coloeus monedula"],["Saatkrähe","Corvus frugilegus"],["Rabenkrähe","Corvus corone"],["Nebelkrähe","Corvus cornix"],["Kolkrabe","Corvus corax"],["Tannenmeise","Periparus ater"],["Haubenmeise","Lophophanes cristatus"],["Sumpfmeise","Poecile palustris"],["Mönchsmeise","Poecile montanus"],["Blaumeise","Cyanistes caeruleus"],["Kohlmeise","Parus major"],["Bartmeise","Panurus biarmicus"],["Heidelerche","Lullula arborea"],["Feldlerche","Alauda arvensis"],["Uferschwalbe","Riparia riparia"],["Felsenschwalbe","Ptyonoprogne rupestris"],["Rauchschwalbe","Hirundo rustica"],["Mehlschwalbe","Delichon urbicum"],["Schwanzmeise","Aegithalos caudatus"],["Waldlaubsänger","Phylloscopus sibilatrix"],["Berglaubsänger","Phylloscopus bonelli"],["Fitis","Phylloscopus trochilus"],["Zilpzalp","Phylloscopus collybita"],["Drosselrohrsänger","Acrocephalus arundinaceus"],["Teichrohrsänger","Acrocephalus scirpaceus"],["Sumpfrohrsänger","Acrocephalus palustris"],["Orpheusspötter","Hippolais polyglotta"],["Gelbspötter","Hippolais icterina"],["Rohrschwirl","Locustella luscinioides"],["Feldschwirl","Locustella naevia"],["Mönchsgrasmücke","Sylvia atricapilla"],["Gartengrasmücke","Sylvia borin"],["Klappergrasmücke","Curruca curruca"],["Dorngrasmücke","Curruca communis"],["Sommergoldhähnchen","Regulus ignicapilla"],["Wintergoldhähnchen","Regulus regulus"],["Zaunkönig","Troglodytes troglodytes"],["Kleiber","Sitta europaea"],["Mauerläufer","Tichodroma muraria"],["Waldbaumläufer","Certhia familiaris"],["Gartenbaumläufer","Certhia brachydactyla"],["Star","Sturnus vulgaris"],["Singdrossel","Turdus philomelos"],["Misteldrossel","Turdus viscivorus"],["Amsel","Turdus merula"],["Wacholderdrossel","Turdus pilaris"],["Ringdrossel","Turdus torquatus"],["Grauschnäpper","Muscicapa striata"],["Rotkehlchen","Erithacus rubecula"],["Nachtigall","Luscinia megarhynchos"],["Blaukehlchen","Luscinia svecica"],["Trauerschnäpper","Ficedula hypoleuca"],["Halsbandschnäpper","Ficedula albicollis"],["Hausrotschwanz","Phoenicurus ochruros"],["Gartenrotschwanz","Phoenicurus phoenicurus"],["Steinrötel","Monticola saxatilis"],["Blaumerle","Monticola solitarius"],["Braunkehlchen","Saxicola rubetra"],["Schwarzkehlchen","Saxicola rubicola"],["Steinschmätzer","Oenanthe oenanthe"],["Wasseramsel","Cinclus cinclus"],["Schneesperling","Montifringilla nivalis"],["Feldsperling","Passer montanus"],["Italiensperling","Passer italiae"],["Haussperling","Passer domesticus"],["Alpenbraunelle","Prunella collaris"],["Heckenbraunelle","Prunella modularis"],["Schafstelze","Motacilla flava"],["Gebirgsstelze","Motacilla cinerea"],["Bachstelze","Motacilla alba"],["Brachpieper","Anthus campestris"],["Wiesenpieper","Anthus pratensis"],["Baumpieper","Anthus trivialis"],["Bergpieper","Anthus spinoletta"],["Buchfink","Fringilla coelebs"],["Kernbeisser","Coccothraustes coccothraustes"],["Gimpel","Pyrrhula pyrrhula"],["Karmingimpel","Carpodacus erythrinus"],["Grünfink","Chloris chloris"],["Bluthänfling","Linaria cannabina"],["Birkenzeisig","Acanthis flammea"],["Fichtenkreuzschnabel","Loxia curvirostra"],["Stieglitz","Carduelis carduelis"],["Zitronenzeisig","Carduelis citrinella"],["Girlitz","Serinus serinus"],["Erlenzeisig","Spinus spinus"],["Grauammer","Emberiza calandra"],["Goldammer","Emberiza citrinella"],["Zippammer","Emberiza cia"],["Zaunammer","Emberiza cirlus"],["Rohrammer","Emberiza schoeniclus"],["Bergfink","Fringilla montifringilla"],["Rotdrossel","Turdus iliacus"],["Silberreiher","Ardea alba"],["Krickente","Anas crecca"],["Pfeifente","Mareca penelope"],["Löffelente","Spatula clypeata"],["Schellente","Bucephala clangula"],["Knäkente","Spatula querquedula"],["Spiessente","Anas acuta"],["Bergente","Aythya marila"],["Moorente","Aythya nyroca"],["Zwergsäger","Mergellus albellus"],["Mittelsäger","Mergus serrator"],["Brandgans","Tadorna tadorna"],["Rohrweihe","Circus aeruginosus"],["Kornweihe","Circus cyaneus"],["Fischadler","Pandion haliaetus"],["Raubwürger","Lanius excubitor"],["Kranich","Grus grus"],["Bekassine","Gallinago gallinago"],["Grosser Brachvogel","Numenius arquata"],["Sturmmöwe","Larus canus"],["Schwarzkopfmöwe","Ichthyaetus melanocephalus"],["Alpenstrandläufer","Calidris alpina"]], uid = null, unsubs = [];
 let photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = null, sel = null, busy = false, view = 'fotos';
-let ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
+let ownOn = true, ownLayer = null, ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
 
 /* ---------- Login ---------- */
 const AERR = {'auth/invalid-credential':'E-Mail oder Passwort ist falsch.','auth/wrong-password':'E-Mail oder Passwort ist falsch.','auth/user-not-found':'Kein Konto mit dieser E-Mail.','auth/email-already-in-use':'Mit dieser E-Mail gibt es schon ein Konto.','auth/weak-password':'Das Passwort braucht mindestens 6 Zeichen.','auth/invalid-email':'Die E-Mail-Adresse ist ungültig.','auth/too-many-requests':'Zu viele Versuche. Bitte kurz warten.','auth/network-request-failed':'Keine Internetverbindung.','auth/admin-restricted-operation':'Neue Konten sind deaktiviert.','auth/missing-password':'Bitte Passwort eingeben.','auth/user-disabled':'Dieses Konto ist gesperrt.'};
@@ -44,7 +48,7 @@ onAuthStateChanged(auth, user => {
   const base = `users/${uid}`;
   unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; render() }));
-  unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') renderSights() }));
+  unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') { renderSights(); drawOwn() } }));
   unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/main`), d => { const v = d.data && d.data(); if (v) { S = cleanS(v); try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (e) {} if (view === 'info') renderInfo() } }, () => {}));
   render(); setView(location.hash.slice(1) || S.start); loadOrn();
 });
@@ -70,6 +74,10 @@ function species() {
   for (const [id, p] of Object.entries(photos)) if (!ids.has(id)) list.push({ id, name: p.name || id, lat: '', own: true });
   return list.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
+const GROUPS = ["Enten, Gänse & Schwäne", "Hühnervögel", "Nachtschwalben & Segler", "Kuckucke", "Tauben", "Rallen & Kraniche", "Lappentaucher & Seetaucher", "Watvögel", "Möwen & Seeschwalben", "Störche, Kormorane & Reiher", "Greifvögel", "Eulen", "Wiedehopf, Eisvogel & Bienenfresser", "Spechte", "Falken", "Pirol & Würger", "Rabenvögel", "Meisen", "Lerchen", "Schwalben", "Laubsänger, Rohrsänger & Grasmücken", "Goldhähnchen & Zaunkönig", "Kleiber, Mauerläufer & Baumläufer", "Stare", "Drosseln", "Schnäpper, Rotschwänze & Schmätzer", "Wasseramsel", "Sperlinge", "Braunellen", "Stelzen & Pieper", "Finken", "Ammern"], GENUS = {"Mareca":0,"Anas":0,"Netta":0,"Aythya":0,"Mergus":0,"Anser":0,"Cygnus":0,"Spatula":0,"Bucephala":0,"Mergellus":0,"Tadorna":0,"Clangula":0,"Melanitta":0,"Somateria":0,"Tetrastes":1,"Lagopus":1,"Tetrao":1,"Lyrurus":1,"Coturnix":1,"Alectoris":1,"Perdix":1,"Phasianus":1,"Caprimulgus":2,"Tachymarptis":2,"Apus":2,"Cuculus":3,"Columba":4,"Streptopelia":4,"Rallus":5,"Crex":5,"Porzana":5,"Gallinula":5,"Fulica":5,"Zapornia":5,"Grus":5,"Tachybaptus":6,"Podiceps":6,"Gavia":6,"Vanellus":7,"Charadrius":7,"Scolopax":7,"Actitis":7,"Gallinago":7,"Lymnocryptes":7,"Numenius":7,"Calidris":7,"Tringa":7,"Pluvialis":7,"Limosa":7,"Philomachus":7,"Chroicocephalus":8,"Larus":8,"Sterna":8,"Ichthyaetus":8,"Hydrocoloeus":8,"Chlidonias":8,"Ciconia":9,"Phalacrocorax":9,"Microcarbo":9,"Botaurus":9,"Ixobrychus":9,"Ardea":9,"Egretta":9,"Nycticorax":9,"Pernis":10,"Gypaetus":10,"Circaetus":10,"Aquila":10,"Accipiter":10,"Astur":10,"Milvus":10,"Buteo":10,"Circus":10,"Pandion":10,"Haliaeetus":10,"Hieraaetus":10,"Tyto":11,"Aegolius":11,"Glaucidium":11,"Athene":11,"Otus":11,"Asio":11,"Bubo":11,"Strix":11,"Upupa":12,"Alcedo":12,"Merops":12,"Coracias":12,"Jynx":13,"Picoides":13,"Dendrocoptes":13,"Dryobates":13,"Dendrocopos":13,"Dryocopus":13,"Picus":13,"Falco":14,"Oriolus":15,"Lanius":15,"Garrulus":16,"Pica":16,"Nucifraga":16,"Pyrrhocorax":16,"Coloeus":16,"Corvus":16,"Periparus":17,"Lophophanes":17,"Poecile":17,"Cyanistes":17,"Parus":17,"Panurus":17,"Aegithalos":17,"Remiz":17,"Lullula":18,"Alauda":18,"Galerida":18,"Eremophila":18,"Riparia":19,"Ptyonoprogne":19,"Hirundo":19,"Delichon":19,"Phylloscopus":20,"Acrocephalus":20,"Hippolais":20,"Locustella":20,"Sylvia":20,"Curruca":20,"Cettia":20,"Cisticola":20,"Regulus":21,"Troglodytes":21,"Nannus":21,"Sitta":22,"Tichodroma":22,"Certhia":22,"Sturnus":23,"Turdus":24,"Muscicapa":25,"Erithacus":25,"Luscinia":25,"Ficedula":25,"Phoenicurus":25,"Monticola":25,"Saxicola":25,"Oenanthe":25,"Cinclus":26,"Montifringilla":27,"Passer":27,"Prunella":28,"Motacilla":29,"Anthus":29,"Fringilla":30,"Coccothraustes":30,"Pyrrhula":30,"Carpodacus":30,"Chloris":30,"Linaria":30,"Acanthis":30,"Loxia":30,"Carduelis":30,"Serinus":30,"Spinus":30,"Emberiza":31,"Schoeniclus":31,"Calcarius":31,"Plectrophenax":31};
+const groupOf = s => { const g = GENUS[(s.lat || '').split(/\s+/)[0]]; return g == null ? GROUPS.length : g };
+let vset = { sort: 'abc', cols: 'auto' };
+try { const v = JSON.parse(localStorage.getItem('fView') || 'null'); if (v) vset = { sort: v.sort === 'grp' ? 'grp' : 'abc', cols: ['auto', '2', '3', '4', '5', '6'].includes(String(v.cols)) ? String(v.cols) : 'auto' } } catch (e) {}
 function render() {
   const all = species(), done = all.filter(s => photos[s.id]).length;
   const nPh = Object.values(photos).reduce((a, p) => a + p.items.length, 0);
@@ -78,8 +86,14 @@ function render() {
   $('#barI').style.width = (all.length ? done / all.length * 100 : 0) + '%';
   const q = query.trim().toLowerCase();
   const vis = all.filter(s => (filter === 'all' || (filter === 'done') === !!photos[s.id]) && (!q || s.name.toLowerCase().includes(q) || s.lat.toLowerCase().includes(q)));
-  $('#grid').innerHTML = vis.map(s => { const p = photos[s.id], c = coverOf(p), n = p ? p.items.length : 0;
-    return `<button class="sp${p ? ' done' : ''}" data-id="${esc(s.id)}"><div class="ph">${c ? `<img loading="lazy" alt="" src="${esc(thumb(c))}">` : BIRD}${n > 1 ? `<span class="nb">${n} Fotos</span>` : ''}</div><div class="t"><b>${esc(s.name)}</b><em>${esc(s.lat)}</em></div></button>` }).join('');
+  const card = s => { const p = photos[s.id], c = coverOf(p), n = p ? p.items.length : 0;
+    return `<button class="sp${p ? ' done' : ''}" data-id="${esc(s.id)}"><div class="ph">${c ? `<img loading="lazy" alt="" src="${esc(thumb(c))}">` : BIRD}${n > 1 ? `<span class="nb">${n}<i> Fotos</i></span>` : ''}</div><div class="t"><b>${esc(s.name)}</b><em>${esc(s.lat)}</em></div></button>` };
+  const g = $('#grid'); g.className = 'grid' + (vset.cols !== 'auto' ? ' c' + vset.cols : '');
+  if (vset.sort === 'grp') {
+    const by = new Map(); for (const s of vis) { const k = groupOf(s); (by.get(k) || by.set(k, []).get(k)).push(s) }
+    g.innerHTML = [...by.keys()].sort((a, b) => a - b).map(k => { const l = by.get(k), all2 = all.filter(s => groupOf(s) === k), d = all2.filter(s => photos[s.id]).length;
+      return `<h3 class="grp">${esc(GROUPS[k] || 'Weitere Arten')}<span>${d} / ${all2.length}</span></h3>` + l.map(card).join('') }).join('');
+  } else g.innerHTML = vis.map(card).join('');
   $('#none').hidden = vis.length > 0;
 }
 function openSp(id) {
@@ -99,17 +113,44 @@ function fillDetail() {
     $('#mDate').value = it.date; $('#mPlace').value = it.place; $('#mNote').value = it.note; $('#orig').href = full(it);
     const isCover = it.id === (p.cover || p.items[0].id); $('#mkCover').disabled = isCover; $('#mkCover').innerHTML = isCover ? ICON.star + ' Titelbild' : 'Als Titelbild';
     $('#info').textContent = [it.w && it.h ? it.w + ' × ' + it.h + ' px' : '', it.size ? (it.size / 1048576).toFixed(1) + ' MB' : '', it.file].filter(Boolean).join(' · ');
-    $('#delPhoto').dataset.armed = ''; $('#delPhoto').textContent = 'Foto entfernen';
+    { const c = parseCo(it.place); $('#info').innerHTML = esc($('#info').textContent) + (c ? ` · <a href="${esc(gmaps(c[0], c[1]))}" target="_blank" rel="noopener">Ort in Google Maps ${ICON.ext}</a> · <a href="${esc(topo(c[0], c[1]))}" target="_blank" rel="noopener">swisstopo ${ICON.ext}</a>` : '') }
+    $('#delPhoto').dataset.armed = ''; $('#delPhoto').textContent = 'Foto entfernen'; $('#metaOk').classList.remove('on');
   }
 }
-function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null }
+function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null; if (!busy) pend = null }
 
 function loadImg(b) { return new Promise((res, rej) => { const u = URL.createObjectURL(b), i = new Image(); i.onload = () => res({ i, u }); i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Bildformat wird nicht unterstützt')) }; i.src = u }) }
 function toJpeg(img, max, q) { return new Promise((res, rej) => { const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Umwandlung fehlgeschlagen')), 'image/jpeg', q) }) }
-async function exifDate(f) {
-  try { const t = new TextDecoder('latin1').decode(await f.slice(0, 131072).arrayBuffer()); const m = t.match(/(\d{4}):(\d{2}):(\d{2}) \d{2}:\d{2}:\d{2}/); if (m && +m[1] > 1990) return m[1] + '-' + m[2] + '-' + m[3] } catch (e) {}
-  return new Date(f.lastModified || Date.now()).toLocaleDateString('sv-SE');
+// Liest Aufnahmedatum und GPS-Ort aus den EXIF-Daten eines JPEG-Fotos
+async function exifInfo(f) {
+  const out = { date: '', lat: null, lon: null };
+  try {
+    const buf = await f.slice(0, 262144).arrayBuffer(), v = new DataView(buf);
+    let o = 2;
+    if (v.getUint16(0) === 0xFFD8) {
+      while (o + 4 < v.byteLength) { const mk = v.getUint16(o), len = v.getUint16(o + 2);
+        if (mk === 0xFFE1 && v.getUint32(o + 4) === 0x45786966) { o += 10; break }
+        if ((mk & 0xFF00) !== 0xFF00) { o = -1; break } o += 2 + len }
+    } else o = -1;
+    if (o > 0 && o < v.byteLength) {
+      const le = v.getUint16(o) === 0x4949, u16 = x => v.getUint16(o + x, le), u32 = x => v.getUint32(o + x, le);
+      const ifd = at => { const t = {}, n = u16(at); for (let i = 0; i < n; i++) { const e = at + 2 + i * 12; t[u16(e)] = { type: u16(e + 2), cnt: u32(e + 4), off: e + 8 } } return t };
+      const ascii = e => { const p = e.cnt > 4 ? u32(e.off) : e.off - o; let r = ''; for (let i = 0; i < e.cnt - 1; i++) r += String.fromCharCode(v.getUint8(o + p + i)); return r };
+      const rat3 = e => { const p = u32(e.off); let r = 0; for (let i = 0; i < 3; i++) { const a = u32(p + i * 8), b = u32(p + i * 8 + 4); r += (b ? a / b : 0) / 60 ** i } return r };
+      const i0 = ifd(u32(4));
+      if (i0[0x8769]) { const ex = ifd(u32(i0[0x8769].off)), d = ex[0x9003] || ex[0x9004]; if (d) { const m = ascii(d).match(/^(\d{4}):(\d{2}):(\d{2})/); if (m && +m[1] > 1990) out.date = `${m[1]}-${m[2]}-${m[3]}` } }
+      if (!out.date && i0[0x0132]) { const m = ascii(i0[0x0132]).match(/^(\d{4}):(\d{2}):(\d{2})/); if (m && +m[1] > 1990) out.date = `${m[1]}-${m[2]}-${m[3]}` }
+      if (i0[0x8825]) { const g = ifd(u32(i0[0x8825].off));
+        if (g[2] && g[4]) { let la = rat3(g[2]), lo = rat3(g[4]);
+          if (g[1] && ascii({ ...g[1], cnt: 2 }) === 'S') la = -la; if (g[3] && ascii({ ...g[3], cnt: 2 }) === 'W') lo = -lo;
+          if (la && lo && Math.abs(la) <= 90 && Math.abs(lo) <= 180) { out.lat = +la.toFixed(5); out.lon = +lo.toFixed(5) } } }
+    }
+  } catch (e) {}
+  if (!out.date) { try { const t = new TextDecoder('latin1').decode(await f.slice(0, 131072).arrayBuffer()); const m = t.match(/(\d{4}):(\d{2}):(\d{2}) \d{2}:\d{2}:\d{2}/); if (m && +m[1] > 1990) out.date = m[1] + '-' + m[2] + '-' + m[3] } catch (e) {} }
+  if (!out.date) out.date = new Date(f.lastModified || Date.now()).toLocaleDateString('sv-SE');
+  return out;
 }
+let pend = null; // Angaben aus einer eigenen Sichtung für das nächste Hochladen
 function put(path, blob, onP) {
   return new Promise((res, rej) => { const t = uploadBytesResumable(sref(st, path), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'public,max-age=31536000' });
     t.on('state_changed', s => onP && onP(s.bytesTransferred / s.totalBytes), rej, async () => res(await getDownloadURL(t.snapshot.ref))) });
@@ -117,25 +158,29 @@ function put(path, blob, onP) {
 const savePh = (id, p) => p && p.items.length ? setDoc(doc(fs, `users/${uid}/photos/${id}`), { name: p.name, cover: p.cover, items: p.items }) : deleteDoc(doc(fs, `users/${uid}/photos/${id}`));
 
 async function upload(files) {
-  if (!cur || busy || !files.length) return; busy = true; const s = cur; let ok = 0; const err = [];
+  if (!cur || busy || !files.length) return;
+  if (!online()) { $('#busy').textContent = 'Fotos hochladen braucht Internet. Versuche es wieder, wenn du Netz hast.'; return }
+  busy = true; const s = cur; let ok = 0; const err = [];
   $('#prog').hidden = false;
   for (const [k, f] of files.entries()) {
     $('#busy').textContent = `Foto ${k + 1} von ${files.length} wird hochgeladen …`; $('#progI').style.width = '0';
     try {
-      const date = await exifDate(f); let w = 0, h = 0, tb = null;
+      const ex = await exifInfo(f), pd = pend && pend.sp === s.id ? pend : null; let w = 0, h = 0, tb = null;
+      const date = pd && pd.date ? pd.date : ex.date, gps = ex.lat != null ? ex.lat.toFixed(5) + ', ' + ex.lon.toFixed(5) : '';
+      const place = pd ? [pd.ort, pd.co || gps].filter(Boolean).join(' · ') : gps;
       try { const { i, u } = await loadImg(f); w = i.naturalWidth; h = i.naturalHeight; tb = await toJpeg(i, 640, .82); URL.revokeObjectURL(u) } catch (e) {}
       const id = newId(), ext = (f.name.match(/\.(jpe?g|png|heic|heif|webp)$/i) || ['', 'jpg'])[1].toLowerCase();
       const path = `users/${uid}/photos/${s.id}/${id}.${ext}`, tpath = `users/${uid}/photos/${s.id}/${id}_thumb.jpg`;
       const url = await put(path, f, p => $('#progI').style.width = (p * 90) + '%');
       const thumbUrl = tb ? await put(tpath, tb) : '';
-      const it = { id, url, thumbUrl, path, thumbPath: tb ? tpath : '', date, place: '', note: '', size: f.size, w, h, file: f.name.slice(0, 120), at: Date.now() };
+      const it = { id, url, thumbUrl, path, thumbPath: tb ? tpath : '', date, place: place.slice(0, 120), note: pd && pd.note ? pd.note.slice(0, 1000) : '', size: f.size, w, h, file: f.name.slice(0, 120), at: Date.now() };
       const p = photos[s.id] ? { ...photos[s.id], items: [...photos[s.id].items] } : { name: s.name, cover: id, items: [] };
       p.items.push(it); if (!p.cover) p.cover = id;
       await savePh(s.id, p); photos[s.id] = p; ok++;
       if (cur && cur.id === s.id) { sel = id; fillDetail() } render();
     } catch (e) { err.push(f.name + ': ' + (e && (e.code || e.message) || 'Fehler')) }
   }
-  busy = false; $('#prog').hidden = true;
+  busy = false; $('#prog').hidden = true; pend = null;
   $('#busy').textContent = (ok ? ok + (ok === 1 ? ' Foto' : ' Fotos') + ' gespeichert.' : 'Nichts gespeichert.') + (err.length ? ' · ' + err.join(' · ') : '');
 }
 async function removeFiles(it) { for (const p of [it.path, it.thumbPath]) if (p) await deleteObject(sref(st, p)).catch(() => {}) }
@@ -157,8 +202,9 @@ async function saveMeta() {
   if (!cur || !sel || busy) return; const id = cur.id;
   const upd = { date: $('#mDate').value, place: $('#mPlace').value.trim().slice(0, 120), note: $('#mNote').value.trim().slice(0, 1000) };
   const p = { ...photos[id], items: photos[id].items.map(x => x.id === sel ? { ...x, ...upd } : x) }; busy = true;
-  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Angaben gespeichert.' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
-  busy = false;
+  photos[id] = p; bg(savePh(id, p)); busy = false;
+  const ok = $('#metaOk'); ok.innerHTML = ICON.check + (online() ? ' Gespeichert' : ' Gespeichert – wird übertragen, sobald du Netz hast');
+  ok.classList.remove('on'); void ok.offsetWidth; ok.classList.add('on'); clearTimeout(ok._h); ok._h = setTimeout(() => ok.classList.remove('on'), 2500);
 }
 async function delSpecies() {
   if (!cur || !cur.own || busy) return; const b = $('#delSp');
@@ -180,7 +226,7 @@ function lv95(E, N) { const y = (E - 2600000) / 1e6, x = (N - 1200000) / 1e6;
   const p = 16.9023892 + 3.238272 * x - 0.270978 * y * y - 0.002528 * x * x - 0.0447 * y * y * x - 0.0140 * x ** 3;
   return [p * 100 / 36, l * 100 / 36] }
 function parseCo(t) {
-  t = String(t || '').replace(/['’`\s]/g, ' '); const n = (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); if (n.length < 2) return null;
+  t = String(t || '').replace(/(\d)['’`](?=\d)/g, '$1').replace(/\s+/g, ' '); const n = (t.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); if (n.length < 2) return null;
   const [a, b] = n;
   if (a >= 2400000 && a <= 2900000 && b >= 1000000 && b <= 1350000) return lv95(a, b);
   if (b >= 2400000 && b <= 2900000 && a >= 1000000 && a <= 1350000) return lv95(b, a);
@@ -205,7 +251,7 @@ function renderSights() {
     <div class="sm">${esc([fmtDay(s.date), s.ort].filter(Boolean).join(' · '))}${c ? ` <span class="co">${c[0].toFixed(5)}, ${c[1].toFixed(5)}</span>` : ''}</div>
     ${s.note ? `<div class="sn">${esc(s.note)}</div>` : ''}
     <div class="row">${u ? `<a class="btn pri lk" href="${esc(u)}" target="_blank" rel="noopener">In Google Maps öffnen ${ICON.ext}</a>${c ? `<a class="btn lk" href="${esc(topo(c[0], c[1]))}" target="_blank" rel="noopener">swisstopo-Karte ${ICON.ext}</a>` : ''}<button class="btn" data-copy="${esc(u)}">Link kopieren</button>` : '<span class="sn">Ort oder Koordinaten fehlen für Google Maps.</span>'}
-    ${s.link ? `<a class="btn lk" href="${esc(s.link)}" target="_blank" rel="noopener">Meldung ${ICON.ext}</a>` : ''}${sp ? `<button class="btn" data-sp="${esc(sp.id)}">Zur Art</button>` : ''}<button class="btn warn" data-del="${esc(s.id)}">Löschen</button></div>
+    ${s.link ? `<a class="btn lk" href="${esc(s.link)}" target="_blank" rel="noopener">Meldung ${ICON.ext}</a>` : ''}<button class="btn pri" data-addph="${esc(s.id)}">Foto hinzufügen</button>${sp ? `<button class="btn" data-sp="${esc(sp.id)}">Zur Art</button>` : ''}<button class="btn warn" data-del="${esc(s.id)}">Löschen</button></div>
     <input class="cp" readonly hidden></article>` }).join('');
   $('#sNone').hidden = list.length > 0;
 }
@@ -219,24 +265,36 @@ $('#sF').addEventListener('submit', async e => { e.preventDefault();
   const s = { art: $('#sArt').value.trim(), ort: $('#sOrt').value.trim(), coord: $('#sCo').value.trim(), date: $('#sDate').value, note: $('#sNote').value.trim(), link: '', at: Date.now() };
   if (!s.art) return; if (!s.ort && !parseCo(s.coord)) { $('#sBusy').textContent = 'Bitte Ort oder Koordinaten angeben.'; return }
   const id = newId();
-  try { await setDoc(doc(fs, `users/${uid}/sightings/${id}`), s); sights[id] = s; $('#sF').reset(); $('#sDate').value = today(); $('#sCoH').textContent = ''; $('#sBusy').textContent = 'Gespeichert.'; renderSights() }
-  catch (er) { $('#sBusy').textContent = 'Speichern fehlgeschlagen.' } });
+  bg(setDoc(doc(fs, `users/${uid}/sightings/${id}`), s)); sights[id] = s; $('#sF').reset(); $('#sDate').value = today(); $('#sCoH').textContent = ''; $('#sSug').hidden = true;
+  $('#sBusy').textContent = online() ? 'Gespeichert.' : 'Auf dem Gerät gespeichert – wird übertragen, sobald du wieder Netz hast.'; renderSights(); drawOwn() });
 async function copyBtn(b) { const u = b.dataset.copy, inp = b.closest('.si') && b.closest('.si').querySelector('.cp');
   try { await navigator.clipboard.writeText(u); b.textContent = 'Kopiert'; setTimeout(() => b.textContent = 'Link kopieren', 1800) }
   catch (er) { if (inp) { inp.hidden = false; inp.value = u; inp.focus(); inp.select(); b.textContent = 'Link markiert – jetzt kopieren' } } }
 $('#sList').addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.copy) copyBtn(b);
   else if (b.dataset.sp) { location.hash = ''; setView('fotos'); openSp(b.dataset.sp) }
+  else if (b.dataset.addph) { const x = sights[b.dataset.addph]; if (!x) return;
+    if (!online()) { toast('Fotos hochladen braucht Internet'); return }
+    let sp = spByName(x.art);
+    if (!sp) { const id = slug(x.art), o = ORN && ORN.sp.find(z => z.n === x.art), lat = o ? o.l : ''; custom[id] = { name: x.art, lat }; bg(setDoc(doc(fs, `users/${uid}/species/${id}`), { name: x.art, lat })); render(); sp = spByName(x.art) }
+    if (!sp) return;
+    const c = parseCo(x.coord);
+    pend = { sp: sp.id, date: x.date, ort: x.ort, co: c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '', note: x.note };
+    location.hash = ''; setView('fotos'); openSp(sp.id); pend = { ...pend };
+    $('#busy').textContent = `Datum, Ort und Notiz werden aus deiner Sichtung übernommen.`;
+    $('#file').click() }
   else if (b.dataset.del) { if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich löschen?'; return }
-    const id = b.dataset.del; try { await deleteDoc(doc(fs, `users/${uid}/sightings/${id}`)); delete sights[id]; renderSights() } catch (er) { b.textContent = 'Fehler' } } });
+    const id = b.dataset.del; bg(deleteDoc(doc(fs, `users/${uid}/sightings/${id}`))); delete sights[id]; renderSights(); drawOwn() } });
 
 /* ---------- Sichtungen: ornitho-Meldungen ---------- */
 const RAR = ['nie beobachtet', 'sehr selten', 'selten', 'wenig häufig', 'häufig', 'sehr häufig'];
 function photoName(n) { const sp = spByName(n); return sp && photos[sp.id] ? 2 : sp ? 1 : 0 }
 async function loadOrn() {
-  try { const snap = await getDocs(collection(fs, 'orn'));
+  try { const col = collection(fs, 'orn'); let snap;
+    if (online()) { try { snap = await Promise.race([getDocs(col), new Promise((_, r) => setTimeout(() => r(new Error('timeout')), 8000))]) } catch (er) { snap = null } }
+    if (!snap || snap.empty) { try { const c = await getDocsFromCache(col); if (!c.empty || !snap) snap = c } catch (er) { if (!snap) throw er } }
     const sp = [], si = {}, raw = []; let atMax = '';
-    snap.forEach(d => { const v = d.data(); if (!v || typeof v.json !== 'string') return; if (str(v.at) > atMax) atMax = str(v.at);
+    let fp = null; snap.forEach(d => { const v = d.data(); if (!v || typeof v.json !== 'string') return; if (str(v.at) > atMax) atMax = str(v.at); if (!fp && typeof v.f === 'string') { try { fp = JSON.parse(v.f) } catch (e) {} }
       let o; try { o = JSON.parse(v.json) } catch (e) { return }
       if (!Array.isArray(o.sp) || !Array.isArray(o.pl)) return;
       const map = o.sp.map(x => { const k = str(x[1]) + '|' + str(x[0]); if (si[k] == null) { si[k] = sp.length; sp.push({ n: str(x[0]), l: str(x[1]), r: typeof x[2] === 'number' ? x[2] : 9 }) } return si[k] });
@@ -246,10 +304,11 @@ async function loadOrn() {
     const pl = raw.filter(p => Array.isArray(p) && typeof p[2] === 'number' && typeof p[3] === 'number' && Array.isArray(p[4])).map(p => {
       const o2 = str(p[1]).replace(/\s*\[[^\]]*\]/g, '').replace(/^(.+) \/ \1 (\([A-Z]{2}\))$/, '$1 $2'), m = o2.match(/\(([A-Z]{2})\)\s*$/);
       return { d: str(p[0]), o: o2, kt: m ? m[1] : '', a: p[2], b: p[3], s: p[4].map(e => Array.isArray(e) ? { i: e[0], c: str(e[1]) } : { i: e, c: '' }).filter(e => sp[e.i]) } });
-    ORN = { at: str(o.at), from: str(o.from), to: str(o.to), sp, pl };
+    ORN = { at: str(o.at), from: str(o.from), to: str(o.to), sp, pl, p: fp && typeof fp === 'object' ? fp : {} };
     const kts = [...new Set(pl.map(p => p.kt).filter(Boolean))].sort();
     const at = ORN.at ? new Date(ORN.at) : null;
-    $('#oStand').textContent = `Daten vom ${fmtDay(ORN.from)} bis ${fmtDay(ORN.to)} · aktualisiert ${at ? at.toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'unbekannt'}`;
+    const lr = +ORN.p.r, lrTxt = lr === 2 ? 'nur seltene Arten' : lr === 3 ? 'wenig häufige und seltene Arten' : lr === 9 ? 'alle Arten' : '';
+    $('#oStand').textContent = `Geladen: ${fmtDay(ORN.from)} bis ${fmtDay(ORN.to)}${lrTxt ? ' · ' + lrTxt : ''} · aktualisiert ${at ? at.toLocaleString('de-CH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : 'unbekannt'}`;
     ornNone = false; renderOrn(); renderInfo();
   } catch (e) { ORN = null; ornNone = true; $('#oStand').textContent = 'Noch keine Meldungen geholt – im Tab «Info» auf «Meldungen von ornitho.ch holen» tippen.'; $('#oList').innerHTML = ''; $('#oCount').textContent = ''; renderInfo() }
 }
@@ -279,6 +338,10 @@ function renderOrn() {
   }
   res.sort((x, y) => y.d.localeCompare(x.d) || Math.min(...x.s.map(e => ORN.sp[e.i].r)) - Math.min(...y.s.map(e => ORN.sp[e.i].r)) || y.s.length - x.s.length);
   oRes = res;
+  { const w = []; const lr = +ORN.p.r || 0, ld = +ORN.p.d || 0;
+    if (ORN.from > cut) w.push(`Geladen sind nur Meldungen ab ${fmtDay(ORN.from)} – für ${days} Tage neu holen mit «Zeitraum holen: Letzte ${days} Tage».`);
+    if (lr && lr < rmax) w.push(`Geladen sind nur ${lr === 2 ? 'seltene' : 'wenig häufige und seltene'} Arten – für ${rmax === 9 ? 'alle Arten' : 'wenig häufige Arten'} neu holen mit «Arten holen: ${rmax === 9 ? 'Alle Arten' : 'Wenig häufige und seltene'}».`);
+    $('#oWarn').innerHTML = w.length ? esc(w.join(' ')) + ' <a href="#info">Zum Info-Tab</a>' : ''; $('#oWarn').hidden = !w.length; }
   $('#oCount').textContent = res.length ? `${res.length} Orte gefunden` : 'Keine Meldungen für diese Auswahl.';
   if (oMode === 'map') { drawMarkers(true); $('#oMore').hidden = true; return }
   $('#oList').innerHTML = res.slice(0, oShow).map(placeCard).join('');
@@ -297,21 +360,90 @@ function initMap() {
   LAYERS = { karte: L.tileLayer(wmts('ch.swisstopo.pixelkarte-farbe'), { maxZoom: 19, maxNativeZoom: 18, minZoom: 7, attribution: att }),
              luft: L.tileLayer(wmts('ch.swisstopo.swissimage'), { maxZoom: 20, maxNativeZoom: 20, minZoom: 7, attribution: att }) };
   MAP = L.map('map', { renderer: L.canvas({ tolerance: 14 }), tap: true, zoomControl: true, maxBounds: [[45.3, 5.4], [48.3, 11.1]], layers: [LAYERS.karte] }).setView([46.8, 8.2], 8);
-  markers = L.layerGroup().addTo(MAP);
+  markers = L.layerGroup().addTo(MAP); ownLayer = L.layerGroup().addTo(MAP);
+  MAP.on('zoomend', clusterDraw);
   MAP.on('popupopen', e => { const el = e.popup.getElement(); el && el.querySelectorAll('button[data-copy]').forEach(b => b.onclick = () => copyBtn(b)) });
 }
+// ornitho-Punkte: je nach Zoom zu Gruppen mit Zahl zusammenfassen
 function drawMarkers(fit) {
-  if (!MAP) return; markers.clearLayers();
-  for (const p of oRes) { const rare = p.s.some(e => ORN.sp[e.i].r <= 2);
-    L.circleMarker([p.a, p.b], { radius: 7 + Math.min(5, p.s.length / 3), color: rare ? '#1a1400' : '#ffffff', weight: 2, fillColor: rare ? '#f6c90e' : '#163d2f', fillOpacity: .9 })
-      .bindPopup(() => popCard(p), { maxWidth: 280, minWidth: 230, autoPanPadding: [20, 60] }).addTo(markers) }
+  if (!MAP) return;
   if (fit && oKts.length < 26 && oRes.length) MAP.fitBounds(oRes.map(p => [p.a, p.b]), { padding: [30, 30], maxZoom: 12 });
   else if (fit) MAP.setView([46.8, 8.2], 8);
+  clusterDraw();
 }
+function clusterDraw() {
+  if (!MAP || !markers) return; markers.clearLayers();
+  const z = MAP.getZoom(), cell = z >= 15 ? 0 : 56, cells = new Map(), single = [];
+  for (const p of oRes) {
+    if (!cell) { single.push(p); continue }
+    const pt = MAP.project([p.a, p.b], z), k = Math.floor(pt.x / cell) + ':' + Math.floor(pt.y / cell);
+    (cells.get(k) || cells.set(k, []).get(k)).push(p);
+  }
+  for (const g of cells.values()) { if (g.length === 1) single.push(g[0]); else drawCluster(g) }
+  for (const p of single) { const rare = p.s.some(e => ORN.sp[e.i].r <= 2);
+    L.circleMarker([p.a, p.b], { radius: 7 + Math.min(5, p.s.length / 3), color: rare ? '#1a1400' : '#ffffff', weight: 2, fillColor: rare ? '#f6c90e' : '#163d2f', fillOpacity: .9 })
+      .bindPopup(() => popCard(p), { maxWidth: 280, minWidth: 230, autoPanPadding: [20, 60] }).addTo(markers) }
+}
+function drawCluster(g) {
+  const a = g.reduce((t, p) => t + p.a, 0) / g.length, b = g.reduce((t, p) => t + p.b, 0) / g.length;
+  const rare = g.some(p => p.s.some(e => ORN.sp[e.i].r <= 2)), n = g.length, sz = n < 10 ? 34 : n < 100 ? 40 : 46;
+  const m = L.marker([a, b], { icon: L.divIcon({ className: 'clu' + (rare ? ' rare' : ''), html: `<span>${n}</span>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] }), keyboard: false, title: `${n} Orte – antippen zum Vergrössern` });
+  m.on('click', () => { const bb = L.latLngBounds(g.map(p => [p.a, p.b]));
+    if (bb.getNorthEast().distanceTo(bb.getSouthWest()) < 30) { L.popup({ maxWidth: 280, minWidth: 230 }).setLatLng([a, b]).setContent(g.map(popCard).join('<hr>')).openOn(MAP); return }
+    MAP.fitBounds(bb, { padding: [40, 40], maxZoom: Math.min(18, MAP.getZoom() + 3) }) });
+  m.addTo(markers);
+}
+/* Eigene Sichtungen auf der Karte: nahe Punkte (< 250 m) werden zusammengefasst */
+function ownGroups() {
+  const pts = [];
+  for (const [id, x] of Object.entries(sights)) { const c = parseCo(x.coord); if (c) pts.push({ id, ...x, a: c[0], b: c[1] }) }
+  const dist = (p, q) => { const k = Math.cos(p.a * Math.PI / 180); return Math.hypot((p.a - q.a) * 111320, (p.b - q.b) * 111320 * k) };
+  const g = [];
+  for (const p of pts.sort((x, y) => (y.date || '').localeCompare(x.date || ''))) {
+    const hit = g.find(x => dist(x, p) < 250);
+    if (hit) { hit.s.push(p); hit.a = hit.s.reduce((t, q) => t + q.a, 0) / hit.s.length; hit.b = hit.s.reduce((t, q) => t + q.b, 0) / hit.s.length }
+    else g.push({ a: p.a, b: p.b, s: [p] });
+  }
+  return { g, without: Object.keys(sights).length - pts.length };
+}
+function ownPop(x) {
+  const orte = [...new Set(x.s.map(p => p.ort).filter(Boolean))];
+  return `<div class="pop own"><b>${orte.length ? esc(orte.join(' / ')) : 'Eigene Sichtung'}</b><div class="sm">${x.s.length === 1 ? '1 eigene Sichtung' : x.s.length + ' eigene Sichtungen'}</div>
+    <ul class="olist">${x.s.map(p => `<li><b>${esc(p.art)}</b> <span class="sm">${esc(fmtDay(p.date))}</span>${p.note ? `<div class="sm">${esc(p.note)}</div>` : ''}</li>`).join('')}</ul>
+    <div class="pbtn"><a href="${esc(gmaps(x.a, x.b))}" target="_blank" rel="noopener">Google Maps ${ICON.ext}</a><a href="${esc(topo(x.a, x.b))}" target="_blank" rel="noopener">swisstopo-Karte ${ICON.ext}</a></div></div>` }
+function drawOwn() {
+  const { g, without } = ownGroups();
+  $('#ownTg').setAttribute('aria-pressed', ownOn);
+  $('#ownInfo').textContent = !ownOn ? '' : (g.length ? '' : 'Noch keine eigenen Sichtungen mit Koordinaten. ') + (without ? `${without} ${without === 1 ? 'eigene Sichtung hat' : 'eigene Sichtungen haben'} keine Koordinaten und ${without === 1 ? 'erscheint' : 'erscheinen'} darum nicht auf der Karte.` : '');
+  if (!MAP || !ownLayer) return; ownLayer.clearLayers(); if (!ownOn) return;
+  for (const x of g) {
+    const n = x.s.length, sz = n > 1 ? 30 : 24;
+    L.marker([x.a, x.b], { icon: L.divIcon({ className: 'ownm', html: `<span>${n > 1 ? n : ''}</span>`, iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2], popupAnchor: [0, -sz / 2] }), zIndexOffset: 1000, keyboard: false })
+      .bindPopup(() => ownPop(x), { maxWidth: 280, minWidth: 230, autoPanPadding: [20, 60] }).addTo(ownLayer) }
+}
+try { ownOn = localStorage.getItem('ownOn') !== '0' } catch (e) {}
+$('#ownTg').addEventListener('click', () => { ownOn = !ownOn; try { localStorage.setItem('ownOn', ownOn ? '1' : '0') } catch (e) {} drawOwn() });
+
+/* Vorschläge für das Feld «Art» (funktioniert auch auf dem iPhone) */
+function sugList(q) {
+  const n = q.trim().toLowerCase(); if (!n) return [];
+  const names = [...new Set(species().map(s => s.name).concat(ORN ? ORN.sp.filter(x => x.r <= 5).map(x => x.n) : []))].filter(x => !/unbest|sp\.|Hybrid/i.test(x));
+  const a = names.filter(x => x.toLowerCase().startsWith(n)), b = names.filter(x => !x.toLowerCase().startsWith(n) && x.toLowerCase().includes(n));
+  return a.sort((x, y) => x.localeCompare(y, 'de')).concat(b.sort((x, y) => x.localeCompare(y, 'de'))).slice(0, 8);
+}
+function showSug() { const l = sugList($('#sArt').value), box = $('#sSug');
+  if (!l.length || (l.length === 1 && l[0].toLowerCase() === $('#sArt').value.trim().toLowerCase())) { box.hidden = true; box.innerHTML = ''; return }
+  box.innerHTML = l.map(x => `<button type="button" data-n="${esc(x)}">${esc(x)}</button>`).join(''); box.hidden = false }
+$('#sArt').addEventListener('input', showSug);
+$('#sArt').addEventListener('focus', showSug);
+$('#sArt').addEventListener('blur', () => setTimeout(() => { $('#sSug').hidden = true }, 200));
+$('#sSug').addEventListener('pointerdown', e => e.preventDefault());
+$('#sSug').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; $('#sArt').value = b.dataset.n; $('#sSug').hidden = true; $('#sDate').focus() });
+
 function setMode(m) { oMode = m; document.querySelectorAll('#oMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   $('#oList').hidden = m === 'map'; $('#oMap').hidden = m !== 'map';
   try { localStorage.setItem('oMode', m) } catch (e) {}
-  if (m === 'map') { initMap(); setTimeout(() => { MAP && MAP.invalidateSize(); renderOrn() }, 50) } else renderOrn() }
+  if (m === 'map') { initMap(); setTimeout(() => { MAP && MAP.invalidateSize(); renderOrn(); drawOwn() }, 50) } else renderOrn() }
 document.querySelectorAll('#oMode button').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
 document.querySelectorAll('.lsw button[data-l]').forEach(b => b.addEventListener('click', () => { if (!MAP) return;
   for (const [k, l] of Object.entries(LAYERS)) { if (k === b.dataset.l) l.addTo(MAP); else MAP.removeLayer(l) }
@@ -361,8 +493,7 @@ $('#iSet').addEventListener('submit', async e => { e.preventDefault();
   const r = document.querySelector('input[name=iR]:checked');
   S = cleanS({ kt: [...document.querySelectorAll('#iKt input:checked')].map(c => c.value), rar: r ? r.value : 3, days: $('#iDays').value, start: $('#iStart').value });
   try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (er) {}
-  try { if (uid) await setDoc(doc(fs, `users/${uid}/settings/main`), S); $('#iBusy').textContent = 'Gespeichert.'; $('#iSet').hidden = true; $('#iSetBtn').setAttribute('aria-expanded', 'false') }
-  catch (er) { $('#iBusy').textContent = 'Nur auf diesem Gerät gespeichert.' }
+  if (uid) bg(setDoc(doc(fs, `users/${uid}/settings/main`), S)); $('#iBusy').textContent = 'Gespeichert.'; $('#iSet').hidden = true; $('#iSetBtn').setAttribute('aria-expanded', 'false');
   renderInfo() });
 $('#iList').addEventListener('click', e => {
   const m = e.target.closest('button[data-map]');
@@ -439,9 +570,13 @@ $('#bmLink').addEventListener('click', e => { e.preventDefault(); $('#iImp').tex
 $('#bmCopy').addEventListener('click', async e => { const b = e.target;
   try { await navigator.clipboard.writeText(BM_URL); b.textContent = 'Kopiert' }
   catch (er) { const t = document.createElement('textarea'); t.value = BM_URL; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); b.textContent = 'Kopiert' } catch (e2) { b.textContent = 'Kopieren nicht möglich' } t.remove() } });
+try { const a = localStorage.getItem('fD'), b = localStorage.getItem('fR'); if (a) $('#fD').value = a; if (b) $('#fR').value = b } catch (e) {}
 $('#iFetch').addEventListener('click', () => {
-  const q = encodeURIComponent(JSON.stringify({ d: S.days, r: S.rar, k: S.kt }));
-  window.open(`https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${S.days}#birding=${q}`, '_blank');
+  if (!online()) { $('#iImp').textContent = 'Zum Holen neuer Meldungen brauchst du Internet. Die zuletzt geholten Meldungen bleiben sichtbar.'; return }
+  const fd = +$('#fD').value || 15, fr = +$('#fR').value || 3;
+  try { localStorage.setItem('fD', fd); localStorage.setItem('fR', fr) } catch (e) {}
+  const q = encodeURIComponent(JSON.stringify({ d: fd, r: fr, k: S.kt }));
+  window.open(`https://www.ornitho.ch/index.php?m_id=4&sp_DOffset=${fd}#birding=${q}`, '_blank');
   $('#iImp').textContent = 'ornitho.ch ist geöffnet – tippe dort auf dein Lesezeichen «Birding holen».';
 });
 window.addEventListener('message', e => {
@@ -477,7 +612,7 @@ function setView(v) { view = ['sichtungen', 'info', 'fotos'].includes(v) ? v : '
   document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
   $('#sv').hidden = view !== 'sichtungen'; $('#iv').hidden = view !== 'info'; $('main').hidden = view !== 'fotos'; $('.tools').hidden = view !== 'fotos';
   if (view === 'info') renderInfo();
-  if (view === 'sichtungen') { $('#artList').innerHTML = species().map(s => `<option value="${esc(s.name)}">`).join(''); renderSights(); if (oMode === 'map') setMode('map'); else renderOrn() } }
+  if (view === 'sichtungen') { renderSights(); if (oMode === 'map') setMode('map'); else renderOrn() } }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.v; setView(b.dataset.v) }));
 window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
 $('#grid').addEventListener('click', e => { const b = e.target.closest('.sp'); if (b) openSp(b.dataset.id) });
@@ -503,8 +638,130 @@ try { if (localStorage.getItem('oMode') === 'map') oMode = 'map' } catch (e) {}
 
 /* ---------- Start ---------- */
 (async () => {
-  try { BASE = await (await fetch('data/arten.json')).json() } catch (e) { BASE = [] }
   render();
   if (firebaseConfig.apiKey.startsWith('HIER')) { $('#login').hidden = false; $('#lErr').textContent = 'Firebase ist noch nicht eingerichtet: Bitte config.js ausfüllen (siehe Anleitung).' }
 })();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+/* ---------- Offline ---------- */
+function netState() { const off = !online(); $('#offl').hidden = !off; document.body.classList.toggle('offline', off) }
+window.addEventListener('online', () => { netState(); toast('Wieder online'); if (uid) loadOrn() });
+window.addEventListener('offline', () => { netState(); toast('Offline – du siehst die gespeicherten Daten') });
+netState();
+
+// Kartenausschnitt für unterwegs speichern
+function tileUrls() {
+  if (!MAP) return [];
+  const layer = document.querySelector('.lsw button[data-l][aria-pressed=true]'), name = layer && layer.dataset.l === 'luft' ? 'ch.swisstopo.swissimage' : 'ch.swisstopo.pixelkarte-farbe';
+  const b = MAP.getBounds(), z0 = Math.max(7, Math.round(MAP.getZoom())), urls = [];
+  const tx = (lon, z) => Math.floor((lon + 180) / 360 * 2 ** z), ty = (lat, z) => { const r = lat * Math.PI / 180; return Math.floor((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * 2 ** z) };
+  const add = z => { for (let x = tx(b.getWest(), z); x <= tx(b.getEast(), z); x++) for (let y = ty(b.getNorth(), z); y <= ty(b.getSouth(), z); y++) urls.push(`https://wmts.geo.admin.ch/1.0.0/${name}/default/current/3857/${z}/${x}/${y}.jpeg`) };
+  for (let z = 7; z < z0; z++) add(z);
+  for (let z = z0; z <= Math.min(z0 + 4, 18); z++) { const before = urls.length; add(z); if (urls.length > 2500) { urls.length = before; break } }
+  return urls;
+}
+$('#tileSave').addEventListener('click', async () => {
+  const msg = $('#tileMsg');
+  if (!online()) { msg.textContent = 'Zum Speichern der Karte brauchst du Internet.'; return }
+  if (!('serviceWorker' in navigator) || !navigator.serviceWorker.controller) { msg.textContent = 'Bitte die App einmal neu laden und dann nochmals versuchen.'; return }
+  const urls = tileUrls(); if (!urls.length) return;
+  const zmax = +urls[urls.length - 1].split('/').slice(-3)[0];
+  $('#tileSave').disabled = true; msg.textContent = `Speichere ${urls.length} Kartenteile (ca. ${Math.round(urls.length * 22 / 1024)} MB) …`;
+  const ch = new MessageChannel();
+  ch.port1.onmessage = e => { const d = e.data;
+    msg.textContent = d.end ? `Fertig: Dieser Ausschnitt ist offline verfügbar bis Zoomstufe ${zmax}${d.fail ? ` (${d.fail} Teile fehlgeschlagen)` : ''}.` : `Speichere Karte … ${d.done} von ${d.total}`;
+    if (d.end) $('#tileSave').disabled = false };
+  navigator.serviceWorker.controller.postMessage({ t: 'tiles', urls }, [ch.port2]);
+});
+
+/* ---------- Sicherung: Excel und Fotos als ZIP ---------- */
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0 } return t })();
+function crc32(u8) { let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC[(c ^ u8[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0 }
+// ZIP ohne Komprimierung (Fotos sind schon komprimiert)
+function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  const d = new Date(), dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = f.data, crc = f.crc, size = data.size ?? data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, size, true); h.setUint32(22, size, true); h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(h.buffer, name, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, size, true); c.setUint32(24, size, true); c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    cen.push(c.buffer, name); off += 30 + name.length + size;
+  }
+  const cs = cen.reduce((t, x) => t + x.byteLength, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e.buffer], { type: 'application/zip' });
+}
+const xesc = v => String(v ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '');
+function sheetXml(rows, widths) {
+  const col = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = (i - 1 - m) / 26 } return s };
+  const body = rows.map((r, ri) => `<row r="${ri + 1}">${r.map((v, ci) => { const ref = col(ci) + (ri + 1);
+    if (typeof v === 'number' && isFinite(v)) return `<c r="${ref}"${ri === 0 ? ' s="1"' : ''}><v>${v}</v></c>`;
+    return `<c r="${ref}" t="inlineStr"${ri === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${xesc(v)}</t></is></c>` }).join('')}</row>`).join('');
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${body}</sheetData></worksheet>`;
+}
+function makeXlsx(sheets) {
+  const enc = new TextEncoder(), f = (name, txt) => { const data = enc.encode(txt); return { name, data, crc: crc32(data) } };
+  const files = [
+    f('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`),
+    f('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    f('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map((s, i) => `<sheet name="${xesc(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`),
+    f('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    f('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF163D2F"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`),
+    ...sheets.map((s, i) => f(`xl/worksheets/sheet${i + 1}.xml`, sheetXml(s.rows, s.w)))
+  ];
+  return new Blob([makeZip(files)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+function saveBlob(blob, name) {
+  const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+function backupRows() {
+  const sl = Object.values(sights).sort((a, b) => (a.date || '').localeCompare(b.date || '') || a.at - b.at).map(x => { const c = parseCo(x.coord);
+    return [x.art, x.date, x.ort, x.coord, c ? +c[0].toFixed(5) : '', c ? +c[1].toFixed(5) : '', x.note, c ? gmaps(c[0], c[1]) : ''] });
+  const pl = [];
+  for (const sp of species()) { const p = photos[sp.id]; if (!p) continue;
+    for (const it of p.items) pl.push([sp.name, sp.lat, it.date, it.place, it.note, it.file || '', it.size ? +(it.size / 1048576).toFixed(2) : '', it.w && it.h ? `${it.w} × ${it.h}` : '', it.id === (p.cover || p.items[0].id) ? 'ja' : '', `${slug(sp.name)}/${zipName(it)}`]) }
+  const done = new Set(Object.keys(photos)), al = species().map(sp => [sp.name, sp.lat, done.has(sp.id) ? 'ja' : 'nein', photos[sp.id] ? photos[sp.id].items.length : 0]);
+  return [
+    { name: 'Sichtungen', w: [24, 12, 28, 26, 11, 11, 40, 50], rows: [['Art', 'Datum', 'Ort', 'Koordinaten (Eingabe)', 'Breite', 'Länge', 'Notiz', 'Google Maps'], ...sl] },
+    { name: 'Fotos', w: [24, 28, 12, 30, 40, 26, 10, 14, 10, 40], rows: [['Art', 'Wissenschaftlich', 'Datum', 'Ort', 'Notiz', 'Originaldatei', 'MB', 'Pixel', 'Titelbild', 'Datei im Fotos-ZIP'], ...pl] },
+    { name: 'Artenliste', w: [24, 30, 12, 8], rows: [['Art', 'Wissenschaftlich', 'Foto vorhanden', 'Fotos'], ...al] }
+  ];
+}
+function zipName(it) { const ext = (it.path.match(/\.([a-z0-9]+)$/i) || ['', 'jpg'])[1].toLowerCase(); return `${it.date || 'ohne-datum'}_${it.id}.${ext}` }
+$('#bkXlsx').addEventListener('click', () => {
+  try { saveBlob(makeXlsx(backupRows()), `Birding-Sicherung-${today()}.xlsx`); $('#bkMsg').textContent = 'Excel-Datei erstellt.' }
+  catch (e) { $('#bkMsg').textContent = 'Excel-Datei konnte nicht erstellt werden.' } });
+$('#bkZip').addEventListener('click', async () => {
+  const b = $('#bkZip'), msg = $('#bkMsg');
+  const list = []; for (const sp of species()) { const p = photos[sp.id]; if (p) for (const it of p.items) list.push({ sp, it }) }
+  if (!list.length) { msg.textContent = 'Noch keine Fotos vorhanden.'; return }
+  if (!online()) { msg.textContent = 'Für das Herunterladen der Fotos brauchst du Internet.'; return }
+  const mb = list.reduce((t, x) => t + (x.it.size || 0), 0) / 1048576;
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = `Ja, ${list.length} Fotos (ca. ${Math.round(mb)} MB) herunterladen`; msg.textContent = mb > 500 ? 'Das ist viel – am besten am PC und im WLAN machen.' : 'Am besten im WLAN machen.'; return }
+  b.dataset.armed = ''; b.disabled = true; b.textContent = 'Fotos als ZIP herunterladen';
+  const files = [], fail = []; let i = 0;
+  for (const { sp, it } of list) { i++; msg.textContent = `Lade Foto ${i} von ${list.length} …`;
+    try { const r = await fetch(full(it)); if (!r.ok) throw new Error(r.status); const buf = new Uint8Array(await r.arrayBuffer());
+      files.push({ name: `Birding-Fotos/${slug(sp.name)}/${zipName(it)}`, data: buf, crc: crc32(buf) }) }
+    catch (e) { fail.push(sp.name) } }
+  try { const xl = makeXlsx(backupRows()), xb = new Uint8Array(await xl.arrayBuffer()); files.push({ name: 'Birding-Fotos/Uebersicht.xlsx', data: xb, crc: crc32(xb) }) } catch (e) {}
+  if (files.length > 1) saveBlob(makeZip(files), `Birding-Fotos-${today()}.zip`);
+  msg.textContent = files.length > 1 ? `ZIP erstellt: ${files.length - 1} Fotos${fail.length ? `, ${fail.length} nicht ladbar (${[...new Set(fail)].slice(0, 5).join(', ')})` : ''}.` : 'Die Fotos konnten nicht geladen werden.';
+  b.disabled = false });
+
+/* ---------- Ansicht der Fotoliste: Sortierung und Anzahl pro Reihe ---------- */
+function fillView() {
+  document.querySelectorAll('#vSort button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === vset.sort));
+  document.querySelectorAll('#vCols button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === vset.cols));
+}
+function saveView() { try { localStorage.setItem('fView', JSON.stringify(vset)) } catch (e) {} fillView(); render() }
+$('#viewBtn').addEventListener('click', () => { const p = $('#viewPanel'), show = p.hidden; p.hidden = !show; $('#viewBtn').setAttribute('aria-expanded', show); if (show) fillView() });
+document.querySelectorAll('#vSort button').forEach(b => b.addEventListener('click', () => { vset.sort = b.dataset.v; saveView() }));
+document.querySelectorAll('#vCols button').forEach(b => b.addEventListener('click', () => { vset.cols = b.dataset.v; saveView() }));
+fillView();
