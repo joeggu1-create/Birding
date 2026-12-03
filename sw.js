@@ -2,7 +2,7 @@
 // - App-Dateien: Netz zuerst (max. 4 s), sonst aus dem Speicher
 // - Bibliotheken und Schrift (Firebase, Leaflet, Inter): aus dem Speicher, im Hintergrund aktualisiert
 // - swisstopo-Kartenkacheln: einmal geladen, bleiben sie gespeichert (max. 6000 Kacheln)
-const C = 'birding-v17', LIB = 'birding-lib-v1', TILES = 'birding-tiles-v1', THUMBS = 'birding-thumbs-v1', MAXT = 6000;
+const C = 'birding-v19', LIB = 'birding-lib-v1', TILES = 'birding-tiles-v1', THUMBS = 'birding-thumbs-v1', MIDS = 'birding-mids-v1', FULLS = 'birding-full-v1', MAXT = 6000;
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'base.css', 'data/arten.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/logo.svg'];
 const LIBS = [
   'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js',
@@ -23,7 +23,7 @@ self.addEventListener('install', e => {
   })());
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => ![C, LIB, TILES, THUMBS].includes(x)).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => ![C, LIB, TILES, THUMBS, MIDS, FULLS].includes(x)).map(x => caches.delete(x)))).then(() => self.clients.claim()));
 });
 
 let puts = 0;
@@ -54,6 +54,17 @@ self.addEventListener('fetch', e => {
       const c = await caches.open(THUMBS), hit = await c.match(u.href); if (hit) return hit;
       let r; try { r = await fetch(new Request(u.href, { mode: 'cors' })) } catch (er) { r = await fetch(req) }
       if (r.ok || r.type === 'opaque') c.put(u.href, r.clone()); return r;
+    })());
+    return;
+  }
+  // Fotos in Anzeigegrösse (bis 400) und zuletzt geöffnete Originale (bis 15): Speicher zuerst
+  if (u.hostname === 'firebasestorage.googleapis.com') {
+    const isMid = decodeURIComponent(u.pathname).includes('_mid'), name = isMid ? MIDS : FULLS, max = isMid ? 400 : 15;
+    e.respondWith((async () => {
+      const c = await caches.open(name), hit = await c.match(u.href); if (hit) return hit;
+      let r; try { r = await fetch(new Request(u.href, { mode: 'cors' })) } catch (er) { r = await fetch(req) }
+      if (r.ok || r.type === 'opaque') { await c.put(u.href, r.clone()); const k = await c.keys(); for (const x of k.slice(0, Math.max(0, k.length - max))) await c.delete(x) }
+      return r;
     })());
     return;
   }

@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=17";
+import { firebaseConfig } from "./config.js?v=19";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), st = getStorage(fb);
@@ -53,18 +53,19 @@ onAuthStateChanged(auth, user => {
   render(); setView(location.hash.slice(1) || S.start); loadOrn();
 });
 function note(t) { $('#note').textContent = t }
-function toast(msg) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t) }
-  t.innerHTML = ICON.check + ' ' + esc(msg); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2600) }
+function toast(msg, ms = 2600) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t) }
+  t.innerHTML = ICON.check + ' ' + esc(msg); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms) }
 
 /* ---------- Fotoliste ---------- */
 function norm(d) {
   if (!d || !Array.isArray(d.items)) return null;
-  const items = d.items.filter(x => x && typeof x.id === 'string' && typeof x.url === 'string' && /^https:\/\//.test(x.url)).map(x => ({ id: x.id, url: x.url, thumbUrl: str(x.thumbUrl), path: str(x.path), thumbPath: str(x.thumbPath), date: str(x.date), place: str(x.place), note: str(x.note), size: +x.size || 0, w: +x.w || 0, h: +x.h || 0, file: str(x.file), at: +x.at || 0 }));
+  const items = d.items.filter(x => x && typeof x.id === 'string' && typeof x.url === 'string' && /^https:\/\//.test(x.url)).map(x => ({ id: x.id, url: x.url, thumbUrl: str(x.thumbUrl), path: str(x.path), thumbPath: str(x.thumbPath), midUrl: str(x.midUrl), midPath: str(x.midPath), date: str(x.date), place: str(x.place), note: str(x.note), size: +x.size || 0, w: +x.w || 0, h: +x.h || 0, file: str(x.file), at: +x.at || 0 }));
   return items.length ? { name: str(d.name), cover: str(d.cover), items } : null;
 }
 const safeUrl = u => /^https:\/\//.test(u) ? u : '';
 const full = it => safeUrl(it.url);
 const thumb = it => safeUrl(it.thumbUrl) || full(it);
+const mid = it => safeUrl(it.midUrl) || full(it);
 const coverOf = p => p && (p.items.find(x => x.id === p.cover) || p.items[0]);
 
 function species() {
@@ -100,12 +101,12 @@ function openSp(id) {
   const s = species().find(x => x.id === id); if (!s) return; cur = s;
   const c = coverOf(photos[id]); sel = c ? c.id : null;
   $('#dName').textContent = s.name; $('#dLat').textContent = s.lat;
-  $('#busy').textContent = ''; fillDetail(); $('#ov').classList.add('on');
+  $('#busy').textContent = ''; fillDetail(); $('#ov').classList.add('on'); if (upRun) upUI(upJob, upPct);
 }
 function fillDetail() {
   if (!cur) return; const p = photos[cur.id];
   const it = p && (p.items.find(x => x.id === sel) || coverOf(p)); sel = it ? it.id : null;
-  $('#dBig').innerHTML = it ? `<img alt="Foto: ${esc(cur.name)}" src="${esc(full(it))}">` : BIRD;
+  showBig(it);
   $('#strip').innerHTML = p && p.items.length > 1 ? p.items.map(x => `<button data-p="${esc(x.id)}" aria-pressed="${x.id === sel}" aria-label="Foto ansehen"><img alt="" loading="lazy" src="${esc(thumb(x))}">${x.id === (p.cover || p.items[0].id) ? `<i>${ICON.star}</i>` : ''}</button>`).join('') : '';
   $('#upTxt').textContent = p ? 'Weitere Fotos hochladen' : 'Fotos hochladen';
   $('#delSp').hidden = !cur.own; $('#meta').hidden = !it;
@@ -117,7 +118,35 @@ function fillDetail() {
     $('#delPhoto').dataset.armed = ''; $('#delPhoto').textContent = 'Foto entfernen'; $('#metaOk').classList.remove('on');
   }
 }
-function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null; if (!busy) pend = null }
+// Zuerst das kleine Vorschaubild (sofort da), dann das scharfe Bild nachladen
+let bigTok = 0;
+const preloaded = new Map();
+function preload(u) { if (!u || preloaded.has(u)) return preloaded.get(u); const i = new Image(); i.decoding = 'async'; const pr = new Promise(r => { i.onload = () => r(true); i.onerror = () => r(false) }); i.src = u; preloaded.set(u, pr); if (preloaded.size > 30) preloaded.delete(preloaded.keys().next().value); return pr }
+function showBig(it) {
+  const box = $('#dBig'), tok = ++bigTok;
+  if (!it) { box.innerHTML = BIRD; return }
+  const lo = safeUrl(it.thumbUrl), hi = mid(it);
+  box.innerHTML = `<img class="lo" alt="Foto: ${esc(cur.name)}" src="${esc(lo || hi)}"><span class="hiwait" aria-hidden="true"></span>`;
+  if (!lo || lo === hi) { box.querySelector('img').classList.remove('lo'); box.querySelector('.hiwait').remove(); return }
+  preload(hi).then(ok => { if (tok !== bigTok) return; const img = box.querySelector('img'), w = box.querySelector('.hiwait'); if (w) w.remove(); if (!ok || !img) return; img.src = hi; img.classList.remove('lo');
+    const p = cur && photos[cur.id]; if (!p) return; const k = p.items.findIndex(x => x.id === it.id);
+    [p.items[k + 1], p.items[k - 1]].forEach(x => x && preload(mid(x))) });
+}
+function stepPhoto(d) {
+  if (!cur || !photos[cur.id]) return; const it = photos[cur.id].items; if (it.length < 2) return;
+  const i = it.findIndex(x => x.id === sel); sel = it[(i + d + it.length) % it.length].id; fillDetail();
+}
+// Wischen nach links/rechts im grossen Foto
+{ let x0 = null, y0 = 0, t0 = 0;
+  const big = $('#dBig');
+  big.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now() }, { passive: true });
+  big.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.abs(dx) > Math.abs(dy)) { const img = big.querySelector('img'); if (img) img.style.transform = `translateX(${dx * .6}px)` } }, { passive: true });
+  big.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, img = big.querySelector('img'); x0 = null;
+    if (img) img.style.transform = '';
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3 && Date.now() - t0 < 800) stepPhoto(dx < 0 ? 1 : -1) });
+  big.addEventListener('touchcancel', () => { x0 = null; const img = big.querySelector('img'); if (img) img.style.transform = '' });
+}
+function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null; pend = null; bigTok++ }
 
 function loadImg(b) { return new Promise((res, rej) => { const u = URL.createObjectURL(b), i = new Image(); i.onload = () => res({ i, u }); i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('Bildformat wird nicht unterstützt')) }; i.src = u }) }
 function toJpeg(img, max, q) { return new Promise((res, rej) => { const r = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)); const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * r); c.height = Math.round(img.naturalHeight * r); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b ? res(b) : rej(new Error('Umwandlung fehlgeschlagen')), 'image/jpeg', q) }) }
@@ -151,51 +180,95 @@ async function exifInfo(f) {
   return out;
 }
 let pend = null; // Angaben aus einer eigenen Sichtung für das nächste Hochladen
-function put(path, blob, onP) {
-  return new Promise((res, rej) => { const t = uploadBytesResumable(sref(st, path), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'public,max-age=31536000' });
-    t.on('state_changed', s => onP && onP(s.bytesTransferred / s.totalBytes), rej, async () => res(await getDownloadURL(t.snapshot.ref))) });
+// Hochladen mit Wächter: Bleibt der Fortschritt 45 s stehen, wird neu gestartet (max. 3 Versuche)
+const liveTasks = new Set();
+function putOnce(path, blob, onP) {
+  return new Promise((res, rej) => {
+    const t = uploadBytesResumable(sref(st, path), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'public,max-age=31536000' });
+    let last = Date.now(), done = false; liveTasks.add(t);
+    const wd = setInterval(() => { if (!done && document.visibilityState === 'visible' && Date.now() - last > 45000) { done = true; clearInterval(wd); liveTasks.delete(t); try { t.cancel() } catch (e) {} rej(Object.assign(new Error('Verbindung unterbrochen'), { stalled: true })) } }, 5000);
+    t.on('state_changed', x => { last = Date.now(); onP && onP(x.totalBytes ? x.bytesTransferred / x.totalBytes : 0) },
+      e => { if (done) return; done = true; clearInterval(wd); liveTasks.delete(t); rej(e) },
+      async () => { if (done) return; clearInterval(wd); liveTasks.delete(t);
+        try { const u = await withTimeout(getDownloadURL(t.snapshot.ref), 30000); done = true; res(u) } catch (e) { done = true; rej(Object.assign(e, { stalled: true })) } });
+  });
 }
+const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('Zeitüberschreitung')), ms))]);
+async function put(path, blob, onP) {
+  for (let k = 1; ; k++) {
+    try { return await putOnce(path, blob, onP) }
+    catch (e) { const retry = e && (e.stalled || /retry-limit|unknown|network/i.test(e.code || '')) && k < 3 && online();
+      if (!retry) throw e; await new Promise(r => setTimeout(r, 2000 * k)) }
+  }
+}
+// Zurück in der App: hängende Uploads sofort weiterlaufen lassen
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') for (const t of liveTasks) { try { t.resume() } catch (e) {} } });
 const savePh = (id, p) => p && p.items.length ? setDoc(doc(fs, `users/${uid}/photos/${id}`), { name: p.name, cover: p.cover, items: p.items }) : deleteDoc(doc(fs, `users/${uid}/photos/${id}`));
 
-async function upload(files) {
-  if (!cur || busy || !files.length) return;
+// Hochladen im Hintergrund: Warteschlange, die App bleibt bedienbar
+const upQ = []; let upRun = false, upDone = 0, upTotal = 0, upErr = [], upJob = null, upPct = 0;
+function upUI(job, pct) {
+  upJob = job; upPct = pct || 0;
+  const pill = $('#upPill'), n = Math.min(upDone + 1, upTotal);
+  if (!upRun) { pill.hidden = true; $('#prog').hidden = true; return }
+  pill.hidden = false;
+  $('#upTxt2').textContent = `Foto ${n} von ${upTotal} wird hochgeladen · ${job ? job.s.name : ''}`;
+  $('#upBar').style.width = Math.round(((upDone + (pct || 0)) / upTotal) * 100) + '%';
+  const here = cur && job && cur.id === job.s.id;
+  $('#prog').hidden = !here; if (here) { $('#progI').style.width = Math.round((pct || 0) * 100) + '%'; $('#busy').textContent = `Foto ${n} von ${upTotal} wird hochgeladen … Du kannst das Fenster schliessen, das Hochladen läuft weiter.` }
+}
+function upload(files) {
+  if (!cur || !files.length) return;
   if (!online()) { $('#busy').textContent = 'Fotos hochladen braucht Internet. Versuche es wieder, wenn du Netz hast.'; return }
-  busy = true; const s = cur; let ok = 0; const err = [];
-  $('#prog').hidden = false;
-  for (const [k, f] of files.entries()) {
-    $('#busy').textContent = `Foto ${k + 1} von ${files.length} wird hochgeladen …`; $('#progI').style.width = '0';
+  const s = cur, pd = pend && pend.sp === s.id ? pend : null; pend = null;
+  for (const f of files) upQ.push({ s, f, pd });
+  upTotal += files.length; upUI(null, 0);
+  if (!upRun) runUploads();
+}
+async function runUploads() {
+  upRun = true; let okNames = [];
+  while (upQ.length) {
+    const job = upQ.shift(), { s, f, pd } = job; upUI(job, 0);
     try {
-      const ex = await exifInfo(f), pd = pend && pend.sp === s.id ? pend : null; let w = 0, h = 0, tb = null;
+      const ex = await exifInfo(f); let w = 0, h = 0, tb = null, md = null;
       const date = pd && pd.date ? pd.date : ex.date, gps = ex.lat != null ? ex.lat.toFixed(5) + ', ' + ex.lon.toFixed(5) : '';
       const place = pd ? [pd.ort, pd.co || gps].filter(Boolean).join(' · ') : gps;
-      try { const { i, u } = await loadImg(f); w = i.naturalWidth; h = i.naturalHeight; tb = await toJpeg(i, 640, .82); URL.revokeObjectURL(u) } catch (e) {}
-      const id = newId(), ext = (f.name.match(/\.(jpe?g|png|heic|heif|webp)$/i) || ['', 'jpg'])[1].toLowerCase();
-      const path = `users/${uid}/photos/${s.id}/${id}.${ext}`, tpath = `users/${uid}/photos/${s.id}/${id}_thumb.jpg`;
-      const url = await put(path, f, p => $('#progI').style.width = (p * 90) + '%');
+      try { const { i, u } = await loadImg(f); w = i.naturalWidth; h = i.naturalHeight; tb = await toJpeg(i, 640, .82); if (Math.max(w, h) > 2400) md = await toJpeg(i, 2048, .86); URL.revokeObjectURL(u) } catch (e) {}
+      const id = newId(), ext = (f.name.match(/\.(jpe?g|png|heic|heif|webp)$/i) || ['', 'jpg'])[1].toLowerCase(), base = `users/${uid}/photos/${s.id}/${id}`;
+      const path = `${base}.${ext}`, tpath = `${base}_thumb.jpg`, mpath = `${base}_mid.jpg`;
       const thumbUrl = tb ? await put(tpath, tb) : '';
-      const it = { id, url, thumbUrl, path, thumbPath: tb ? tpath : '', date, place: place.slice(0, 120), note: pd && pd.note ? pd.note.slice(0, 1000) : '', size: f.size, w, h, file: f.name.slice(0, 120), at: Date.now() };
+      const midUrl = md ? await put(mpath, md) : '';
+      const url = await put(path, f, p => upUI(job, .05 + p * .9));
+      const it = { id, url, thumbUrl, midUrl, path, thumbPath: tb ? tpath : '', midPath: md ? mpath : '', date, place: place.slice(0, 120), note: pd && pd.note ? pd.note.slice(0, 1000) : '', size: f.size, w, h, file: f.name.slice(0, 120), at: Date.now() };
       const p = photos[s.id] ? { ...photos[s.id], items: [...photos[s.id].items] } : { name: s.name, cover: id, items: [] };
       p.items.push(it); if (!p.cover) p.cover = id;
-      await savePh(s.id, p); photos[s.id] = p; ok++;
+      photos[s.id] = p; bg(savePh(s.id, p)); okNames.push(s.name);
       if (cur && cur.id === s.id) { sel = id; fillDetail() } render();
-    } catch (e) { err.push(f.name + ': ' + (e && (e.code || e.message) || 'Fehler')) }
+      if (tb) preloaded.set(thumbUrl, Promise.resolve(true));
+    } catch (e) { upErr.push(f.name + ': ' + (e && (e.code || e.message) || 'Fehler')) }
+    upDone++;
   }
-  busy = false; $('#prog').hidden = true; pend = null;
-  $('#busy').textContent = (ok ? ok + (ok === 1 ? ' Foto' : ' Fotos') + ' gespeichert.' : 'Nichts gespeichert.') + (err.length ? ' · ' + err.join(' · ') : '');
+  upRun = false; upUI(null, 0);
+  const n = okNames.length, names = [...new Set(okNames)];
+  if (n) toast(`${n === 1 ? 'Foto' : n + ' Fotos'} erfolgreich hochgeladen – ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}`, 4000);
+  if (upErr.length) { toast(`${upErr.length} Foto${upErr.length === 1 ? '' : 's'} nicht hochgeladen. Details in der Art.`, 5000) }
+  if (cur) $('#busy').textContent = (n ? `${n === 1 ? '1 Foto' : n + ' Fotos'} gespeichert.` : '') + (upErr.length ? ' Fehler: ' + upErr.join(' · ') : '');
+  upDone = 0; upTotal = 0; upErr = [];
 }
-async function removeFiles(it) { for (const p of [it.path, it.thumbPath]) if (p) await deleteObject(sref(st, p)).catch(() => {}) }
+window.addEventListener('beforeunload', e => { if (upRun) { e.preventDefault(); e.returnValue = '' } });
+async function removeFiles(it) { for (const p of [it.path, it.thumbPath, it.midPath]) if (p) await deleteObject(sref(st, p)).catch(() => {}) }
 async function removePhoto() {
   if (!cur || !sel || busy) return; const b = $('#delPhoto');
   if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich entfernen?'; return }
   const id = cur.id, old = photos[id], it = old.items.find(x => x.id === sel); if (!it) return;
   const p = { ...old, items: old.items.filter(x => x.id !== sel) }; if (p.cover === sel) p.cover = p.items[0] ? p.items[0].id : '';
   busy = true;
-  try { await savePh(id, p); if (p.items.length) photos[id] = p; else delete photos[id]; await removeFiles(it); sel = null; $('#busy').textContent = 'Foto entfernt.' } catch (e) { $('#busy').textContent = 'Entfernen fehlgeschlagen.' }
+  if (p.items.length) photos[id] = p; else delete photos[id]; bg(savePh(id, p).then(() => removeFiles(it))); sel = null; $('#busy').textContent = 'Foto entfernt.';
   busy = false; render(); fillDetail();
 }
 async function makeCover() {
   if (!cur || !sel || busy) return; const id = cur.id, p = { ...photos[id], cover: sel }; busy = true;
-  try { await savePh(id, p); photos[id] = p; $('#busy').textContent = 'Titelbild gesetzt.' } catch (e) { $('#busy').textContent = 'Speichern fehlgeschlagen.' }
+  photos[id] = p; bg(savePh(id, p)); $('#busy').textContent = 'Titelbild gesetzt.';
   busy = false; render(); fillDetail();
 }
 async function saveMeta() {
@@ -632,7 +705,7 @@ $('#addF').addEventListener('submit', addSpecies);
 ['#ov', '#ov2'].forEach(s => $(s).addEventListener('click', e => { if (e.target === e.currentTarget) closeAll() }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll();
   if ($('#ov').classList.contains('on') && cur && photos[cur.id] && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-    const it = photos[cur.id].items, i = it.findIndex(x => x.id === sel); sel = it[(i + (e.key === 'ArrowRight' ? 1 : -1) + it.length) % it.length].id; fillDetail() } });
+    stepPhoto(e.key === 'ArrowRight' ? 1 : -1) } });
 $('#sDate').value = today();
 try { if (localStorage.getItem('oMode') === 'map') oMode = 'map' } catch (e) {}
 
