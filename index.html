@@ -15,7 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="base.css?v=23">
+<link rel="stylesheet" href="base.css?v=26">
 </head>
 <body>
 
@@ -104,6 +104,12 @@
       <div class="row"><button class="btn pri" type="button" id="bkXlsx">Excel-Datei herunterladen</button><button class="btn" type="button" id="bkZip">Fotos als ZIP herunterladen</button></div>
       <p class="sm" id="bkMsg" aria-live="polite"></p>
     </div>
+    <div class="scard bk">
+      <h2>Schnellere Fotoanzeige</h2>
+      <p class="sm">Neue Fotos bekommen beim Hochladen automatisch eine schnelle Anzeigeversion. Für ältere Fotos kannst du sie hier nachträglich erstellen. Dafür werden die Originale einmal heruntergeladen – am besten am PC und im WLAN.</p>
+      <div class="row"><button class="btn pri" type="button" id="midGo" hidden>Anzeigeversionen erstellen</button></div>
+      <p class="sm" id="midMsg" aria-live="polite"></p>
+    </div>
   </div>
 </section>
 
@@ -123,6 +129,7 @@
 </div></div>
 <main>
   <div class="note" id="note"></div>
+  <p class="fznote" id="fzNote" hidden></p>
   <div class="grid" id="grid"></div>
   <p class="empty" id="none" hidden>Keine Art gefunden.</p>
 </main>
@@ -186,9 +193,11 @@
 </section>
 </div>
 
+<div class="zv" id="zv" hidden role="dialog" aria-label="Foto gross"><img id="zImg" alt="" draggable="false"><button class="x zx" id="zClose" type="button" aria-label="Schliessen">×</button><div class="zhint" id="zHint"></div></div>
 <div class="uppill" id="upPill" hidden role="status" aria-live="polite"><span id="upTxt2"></span><div class="upbar"><i id="upBar"></i></div></div>
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="dName">
   <div class="sheet">
+    <div class="spnav" role="group" aria-label="Art wechseln"><button id="spPrev" type="button" aria-label="Vorherige Art" title="Vorherige Art (Pfeil links)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span>Art</span><button id="spNext" type="button" aria-label="Nächste Art" title="Nächste Art (Pfeil rechts)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button></div>
     <button class="x" id="close" aria-label="Schliessen">×</button>
     <div class="big" id="dBig"></div>
     <div class="strip" id="strip"></div>
@@ -238,6 +247,6 @@
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script type="module" src="app.js?v=23"></script>
+<script type="module" src="app.js?v=26"></script>
 </body>
 </html>

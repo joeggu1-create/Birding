@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=23";
+import { firebaseConfig } from "./config.js?v=26";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), st = getStorage(fb);
@@ -52,7 +52,7 @@ onAuthStateChanged(auth, user => {
   if (!user) return;
   $('#who').innerHTML = ICON.check + ' Angemeldet als ' + esc(user.email || ''); $('#lErr').textContent = ''; note('');
   const base = `users/${uid}`;
-  unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
+  unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); midInfo(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; fixCustom(); render() }));
   unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') { renderSights(); drawOwn() } }));
   unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/main`), d => { const v = d.data && d.data(); if (v) { S = cleanS(v); try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (e) {} if (view === 'info') renderInfo() } }, () => {}));
@@ -85,8 +85,32 @@ function species() {
 }
 const GROUPS = ["Enten, Gänse & Schwäne", "Hühnervögel", "Nachtschwalben & Segler", "Kuckucke", "Tauben", "Rallen, Kraniche & Trappen", "Lappentaucher & Seetaucher", "Watvögel", "Möwen, Seeschwalben & Seevögel", "Störche, Reiher & Verwandte", "Greifvögel", "Eulen", "Wiedehopf, Eisvogel & Bienenfresser", "Spechte", "Falken", "Pirol & Würger", "Rabenvögel", "Meisen", "Lerchen", "Schwalben", "Laubsänger, Rohrsänger & Grasmücken", "Goldhähnchen & Zaunkönig", "Kleiber, Mauerläufer & Baumläufer", "Stare & Seidenschwanz", "Drosseln", "Schnäpper, Rotschwänze & Schmätzer", "Wasseramsel", "Sperlinge", "Braunellen", "Stelzen & Pieper", "Finken", "Ammern"], GENUS = {"Mareca":0,"Anas":0,"Netta":0,"Aythya":0,"Mergus":0,"Anser":0,"Cygnus":0,"Spatula":0,"Bucephala":0,"Mergellus":0,"Tadorna":0,"Clangula":0,"Melanitta":0,"Somateria":0,"Tetrastes":1,"Lagopus":1,"Tetrao":1,"Lyrurus":1,"Coturnix":1,"Alectoris":1,"Perdix":1,"Phasianus":1,"Caprimulgus":2,"Tachymarptis":2,"Apus":2,"Cuculus":3,"Columba":4,"Streptopelia":4,"Rallus":5,"Crex":5,"Porzana":5,"Gallinula":5,"Fulica":5,"Zapornia":5,"Grus":5,"Tachybaptus":6,"Podiceps":6,"Gavia":6,"Vanellus":7,"Charadrius":7,"Scolopax":7,"Actitis":7,"Gallinago":7,"Lymnocryptes":7,"Numenius":7,"Calidris":7,"Tringa":7,"Pluvialis":7,"Limosa":7,"Philomachus":7,"Chroicocephalus":8,"Larus":8,"Sterna":8,"Ichthyaetus":8,"Hydrocoloeus":8,"Chlidonias":8,"Ciconia":9,"Phalacrocorax":9,"Microcarbo":9,"Botaurus":9,"Ixobrychus":9,"Ardea":9,"Egretta":9,"Nycticorax":9,"Pernis":10,"Gypaetus":10,"Circaetus":10,"Aquila":10,"Accipiter":10,"Astur":10,"Milvus":10,"Buteo":10,"Circus":10,"Pandion":10,"Haliaeetus":10,"Hieraaetus":10,"Tyto":11,"Aegolius":11,"Glaucidium":11,"Athene":11,"Otus":11,"Asio":11,"Bubo":11,"Strix":11,"Upupa":12,"Alcedo":12,"Merops":12,"Coracias":12,"Jynx":13,"Picoides":13,"Dendrocoptes":13,"Dryobates":13,"Dendrocopos":13,"Dryocopus":13,"Picus":13,"Falco":14,"Oriolus":15,"Lanius":15,"Garrulus":16,"Pica":16,"Nucifraga":16,"Pyrrhocorax":16,"Coloeus":16,"Corvus":16,"Periparus":17,"Lophophanes":17,"Poecile":17,"Cyanistes":17,"Parus":17,"Panurus":17,"Aegithalos":17,"Remiz":17,"Lullula":18,"Alauda":18,"Galerida":18,"Eremophila":18,"Riparia":19,"Ptyonoprogne":19,"Hirundo":19,"Delichon":19,"Phylloscopus":20,"Acrocephalus":20,"Hippolais":20,"Locustella":20,"Sylvia":20,"Curruca":20,"Cettia":20,"Cisticola":20,"Regulus":21,"Troglodytes":21,"Nannus":21,"Sitta":22,"Tichodroma":22,"Certhia":22,"Sturnus":23,"Turdus":24,"Muscicapa":25,"Erithacus":25,"Luscinia":25,"Ficedula":25,"Phoenicurus":25,"Monticola":25,"Saxicola":25,"Oenanthe":25,"Cinclus":26,"Montifringilla":27,"Passer":27,"Prunella":28,"Motacilla":29,"Anthus":29,"Fringilla":30,"Coccothraustes":30,"Pyrrhula":30,"Carpodacus":30,"Chloris":30,"Linaria":30,"Acanthis":30,"Loxia":30,"Carduelis":30,"Serinus":30,"Spinus":30,"Emberiza":31,"Schoeniclus":31,"Calcarius":31,"Plectrophenax":31};
 const groupOf = s => { const g = GENUS[(s.lat || '').split(/\s+/)[0]]; if (g != null) return g; const v = vwFind(s.name) || vwByLat(s.lat); return v ? VWFAM[v[2]] : GROUPS.length };
-let vset = { sort: 'abc', cols: 'auto' };
+let vset = { sort: 'abc', cols: 'auto' }, visOrder = [];
 try { const v = JSON.parse(localStorage.getItem('fView') || 'null'); if (v) vset = { sort: v.sort === 'grp' ? 'grp' : 'abc', cols: ['auto', '2', '3', '4', '5', '6'].includes(String(v.cols)) ? String(v.cols) : 'auto' } } catch (e) {}
+/* Unscharfe Suche: erkennt Tippfehler (vertauschte, fehlende oder falsche Buchstaben) */
+const fzNorm = x => String(x || '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, ' ').trim();
+const fzMax = n => n <= 3 ? 0 : n <= 5 ? 1 : n <= 9 ? 2 : 3;
+// kleinste Anzahl Änderungen, damit q irgendwo in t vorkommt (Damerau/Sellers)
+function fzDist(q, t) {
+  const m = q.length, n = t.length; if (!m) return 0;
+  let p2 = new Array(n + 1).fill(0), p1 = new Array(n + 1).fill(0), c;
+  for (let i = 1; i <= m; i++) { c = new Array(n + 1); c[0] = i;
+    for (let j = 1; j <= n; j++) { const k = q[i - 1] === t[j - 1] ? 0 : 1;
+      let v = Math.min(p1[j] + 1, c[j - 1] + 1, p1[j - 1] + k);
+      if (i > 1 && j > 1 && q[i - 1] === t[j - 2] && q[i - 2] === t[j - 1]) v = Math.min(v, p2[j - 2] + 1);
+      c[j] = v }
+    p2 = p1; p1 = c }
+  return Math.min(...p1);
+}
+// 0 = enthält den Suchtext, 1+ = ähnlich (Anzahl Tippfehler), -1 = passt nicht
+function fzScore(q, ...texts) {
+  const nq = fzNorm(q); if (!nq) return 0; let best = -1;
+  for (const t of texts) { const nt = fzNorm(t); if (!nt) continue;
+    if (nt.includes(nq) || nt.replace(/ /g, '').includes(nq.replace(/ /g, ''))) return 0;
+    const d = fzDist(nq.replace(/ /g, ''), nt.replace(/ /g, '')); if (d <= fzMax(nq.length) && (best < 0 || d < best)) best = d }
+  return best;
+}
+const fzTie = (q, n) => { const a = fzNorm(q), b = fzNorm(n); return (b.startsWith(a.slice(0, 2)) ? 0 : 2) + (b.split(' ').some(w => w.startsWith(a.slice(0, 2))) ? 0 : 1) };
 function render() {
   const all = species(), done = all.filter(s => photos[s.id]).length;
   const nPh = Object.values(photos).reduce((a, p) => a + p.items.length, 0);
@@ -94,7 +118,12 @@ function render() {
   $('#pct').textContent = 'Arten fotografiert · ' + (all.length ? Math.round(done / all.length * 100) : 0) + ' % · ' + nPh + ' Fotos';
   $('#barI').style.width = (all.length ? done / all.length * 100 : 0) + '%';
   const q = query.trim().toLowerCase();
-  const vis = all.filter(s => (filter === 'all' || (filter === 'done') === !!photos[s.id]) && (!q || s.name.toLowerCase().includes(q) || s.lat.toLowerCase().includes(q)));
+  const base = all.filter(s => filter === 'all' || (filter === 'done') === !!photos[s.id]);
+  let vis = base, fuzzy = false;
+  if (q) { const sc = new Map(base.map(s => [s.id, fzScore(q, s.name, s.lat)]));
+    vis = base.filter(s => sc.get(s.id) === 0);
+    if (!vis.length) { vis = base.filter(s => sc.get(s.id) > 0).sort((a, b) => sc.get(a.id) - sc.get(b.id) || fzTie(q, a.name) - fzTie(q, b.name) || a.name.localeCompare(b.name, 'de')); fuzzy = vis.length > 0 } }
+  $('#fzNote').hidden = !fuzzy; if (fuzzy) $('#fzNote').textContent = `Keine Art heisst genau «${query.trim()}». Meintest du:`;
   const card = s => { const p = photos[s.id], c = coverOf(p), n = p ? p.items.length : 0;
     return `<button class="sp${p ? ' done' : ''}" data-id="${esc(s.id)}"><div class="ph">${c ? `<img loading="lazy" alt="" src="${esc(thumb(c))}">` : BIRD}${n > 1 ? `<span class="nb">${n}<i> Fotos</i></span>` : ''}</div><div class="t"><b>${esc(s.name)}</b><em>${esc(s.lat)}</em></div></button>` };
   const g = $('#grid'); g.className = 'grid' + (vset.cols !== 'auto' ? ' c' + vset.cols : '');
@@ -103,6 +132,7 @@ function render() {
     g.innerHTML = [...by.keys()].sort((a, b) => a - b).map(k => { const l = by.get(k), all2 = all.filter(s => groupOf(s) === k), d = all2.filter(s => photos[s.id]).length;
       return `<h3 class="grp">${esc(GROUPS[k] || 'Weitere Arten')}<span>${d} / ${all2.length}</span></h3>` + l.map(card).join('') }).join('');
   } else g.innerHTML = vis.map(card).join('');
+  visOrder = [...g.querySelectorAll('.sp[data-id]')].map(e => e.dataset.id);
   $('#none').hidden = vis.length > 0;
 }
 function openSp(id) {
@@ -156,38 +186,45 @@ function navPhoto(d) {
   if (img) { img.style.transition = 'transform .18s ease-in, opacity .18s'; img.style.transform = `translateX(${d > 0 ? -40 : 40}%)`; img.style.opacity = '0' }
   slideDir = d; setTimeout(() => stepPhoto(d), img ? 170 : 0);
 }
+// Zur nächsten / vorherigen Art (Reihenfolge wie in der Fotoliste)
+let spDir = 0;
+function navSpecies(d) {
+  if (!cur || !$('#ov').classList.contains('on')) return;
+  const order = visOrder.includes(cur.id) ? visOrder : species().map(s => s.id); if (order.length < 2) return;
+  const i = order.indexOf(cur.id), next = order[(i + d + order.length) % order.length];
+  const sh = $('#ov .sheet'); spDir = d;
+  sh.style.transition = 'transform .16s ease-in, opacity .16s'; sh.style.transform = `translateX(${d > 0 ? -30 : 30}%)`; sh.style.opacity = '0';
+  setTimeout(() => { sel = null; openSp(next); sh.scrollTop = 0; sh.style.transition = 'none'; sh.style.transform = `translateX(${d > 0 ? 30 : -30}%)`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { sh.style.transition = 'transform .2s ease-out, opacity .2s'; sh.style.transform = ''; sh.style.opacity = '' })) }, 160);
+}
+// Wischen über das ganze Fenster: links = nächste Art, rechts = vorherige Art
 {
-  const big = $('#dBig'); let st0 = null;
-  const imgEl = () => big.querySelector('img');
-  const reset = () => { const i = imgEl(); if (i) { i.style.transition = 'transform .2s ease-out'; i.style.transform = '' } };
-  big.addEventListener('pointerdown', e => {
-    if (e.button > 0 || e.target.closest('button,a')) return;
-    st0 = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, h: null };
-  });
-  big.addEventListener('pointermove', e => {
+  const sh = $('#ov .sheet'), ov = $('#ov'); let st0 = null, swiped = 0;
+  const skip = t => t.closest('input,textarea,select,.strip,.sug,.spnav');
+  ov.addEventListener('pointerdown', e => { if (e.button > 0 || skip(e.target)) return; st0 = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, h: null } });
+  ov.addEventListener('pointermove', e => {
     if (!st0 || e.pointerId !== st0.id) return; const dx = e.clientX - st0.x, dy = e.clientY - st0.y;
-    if (st0.h == null && Math.hypot(dx, dy) > 8) { st0.h = Math.abs(dx) > Math.abs(dy); if (st0.h) try { big.setPointerCapture(e.pointerId) } catch (er) {} }
-    if (st0.h) { const i = imgEl(); if (i) { i.style.transition = 'none'; i.style.transform = `translateX(${dx}px)` } }
+    if (st0.h == null && Math.hypot(dx, dy) > 10) { st0.h = Math.abs(dx) > Math.abs(dy) * 1.2; if (st0.h) try { ov.setPointerCapture(e.pointerId) } catch (er) {} }
+    if (st0.h) { sh.style.transition = 'none'; sh.style.transform = `translateX(${dx * .8}px)`; sh.style.opacity = String(Math.max(.4, 1 - Math.abs(dx) / 600)) }
   });
-  const end = e => {
-    if (!st0 || e.pointerId !== st0.id) return; const dx = e.clientX - st0.x, dt = Date.now() - st0.t, h = st0.h; st0 = null;
-    if (h && (Math.abs(dx) > Math.min(90, big.clientWidth * .18) || (Math.abs(dx) > 30 && dt < 250))) navPhoto(dx < 0 ? 1 : -1); else reset();
-  };
-  big.addEventListener('pointerup', end);
-  big.addEventListener('pointercancel', () => { st0 = null; reset() });
+  const reset = () => { sh.style.transition = 'transform .2s ease-out, opacity .2s'; sh.style.transform = ''; sh.style.opacity = '' };
+  ov.addEventListener('pointerup', e => { if (!st0 || e.pointerId !== st0.id) return; const dx = e.clientX - st0.x, dt = Date.now() - st0.t, h = st0.h; st0 = null; if (h) swiped = Date.now();
+    if (h && (Math.abs(dx) > Math.min(100, sh.clientWidth * .22) || (Math.abs(dx) > 40 && dt < 300))) navSpecies(dx < 0 ? 1 : -1); else reset() });
+  ov.addEventListener('pointercancel', () => { st0 = null; reset() });
   // iOS: seitliches Wischen nicht als Scrollen behandeln
-  let tx = 0, ty = 0;
-  big.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true });
-  big.addEventListener('touchmove', e => { const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty; if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault() }, { passive: false });
+  let tx = 0, ty = 0, tk = false;
+  ov.addEventListener('touchstart', e => { tk = !skip(e.target); tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true });
+  ov.addEventListener('touchmove', e => { if (!tk) return; const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty; if (Math.abs(dx) > Math.abs(dy) * 1.2 && e.cancelable) e.preventDefault() }, { passive: false });
+  // Nach einem Wischen keinen Klick auslösen (sonst würde sich das Fenster schliessen)
+  ov.addEventListener('click', e => { if (Date.now() - swiped < 400) { e.stopImmediatePropagation(); e.preventDefault() } }, true);
   // Trackpad: Zwei-Finger-Wischen seitwärts
   let acc = 0, lock = 0;
-  big.addEventListener('wheel', e => {
-    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault();
-    if (Date.now() < lock) return; acc += e.deltaX;
-    if (Math.abs(acc) > 60) { navPhoto(acc > 0 ? 1 : -1); acc = 0; lock = Date.now() + 600 }
-  }, { passive: false });
-  big.addEventListener('dragstart', e => e.preventDefault());
-  big.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) { e.stopPropagation(); navPhoto(+b.dataset.nav) } });
+  ov.addEventListener('wheel', e => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); if (Date.now() < lock) return; acc += e.deltaX;
+    if (Math.abs(acc) > 80) { navSpecies(acc > 0 ? 1 : -1); acc = 0; lock = Date.now() + 700 } }, { passive: false });
+  $('#dBig').addEventListener('dragstart', e => e.preventDefault());
+  $('#dBig').addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) { e.stopPropagation(); navPhoto(+b.dataset.nav) } });
+  $('#spPrev').addEventListener('click', () => navSpecies(-1));
+  $('#spNext').addEventListener('click', () => navSpecies(1));
 }
 function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null; pend = null; bigTok++ }
 
@@ -361,7 +398,9 @@ function ensureSpecies(name) {
 function attachSug(inp, box, list, pick) {
   const show = () => { const n = vwNorm(inp.value); if (!n) { box.hidden = true; return }
     const all = [...new Set(list())], a = all.filter(x => vwNorm(x).startsWith(n)), b = all.filter(x => !vwNorm(x).startsWith(n) && vwNorm(x).includes(n));
-    const l = a.sort((x, y) => x.localeCompare(y, 'de')).concat(b.sort((x, y) => x.localeCompare(y, 'de'))).slice(0, 8);
+    let l = a.sort((x, y) => x.localeCompare(y, 'de')).concat(b.sort((x, y) => x.localeCompare(y, 'de')));
+    if (l.length < 8 && n.length >= 4) { const seen = new Set(l), f = all.filter(x => !seen.has(x)).map(x => [x, fzScore(n, x, (vwFind(x) || [])[1])]).filter(x => x[1] > 0).sort((x, y) => x[1] - y[1] || fzTie(n, x[0]) - fzTie(n, y[0]) || x[0].localeCompare(y[0], 'de')); l = l.concat(f.map(x => x[0])) }
+    l = l.slice(0, 8);
     if (!l.length || (l.length === 1 && vwNorm(l[0]) === n)) { box.hidden = true; box.innerHTML = ''; return }
     box.innerHTML = l.map(x => { const v = vwFind(x); return `<button type="button" data-n="${esc(x)}">${esc(x)}${v ? `<em>${esc(v[1])}</em>` : ''}</button>` }).join(''); box.hidden = false };
   inp.addEventListener('input', show); inp.addEventListener('focus', show);
@@ -778,8 +817,9 @@ $('#aName').addEventListener('input', e => e.target.setCustomValidity(''));
 $('#addF').addEventListener('submit', addSpecies);
 ['#ov', '#ov2'].forEach(s => $(s).addEventListener('click', e => { if (e.target === e.currentTarget) closeAll() }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll();
-  if ($('#ov').classList.contains('on') && cur && photos[cur.id] && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-    navPhoto(e.key === 'ArrowRight' ? 1 : -1) } });
+  if (!$('#ov').classList.contains('on') || !cur || /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); navSpecies(e.key === 'ArrowRight' ? 1 : -1) }
+  else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && photos[cur.id] && photos[cur.id].items.length > 1) { e.preventDefault(); navPhoto(e.key === 'ArrowDown' ? 1 : -1) } });
 $('#sDate').value = today();
 try { if (localStorage.getItem('oMode') === 'map') oMode = 'map' } catch (e) {}
 
@@ -926,3 +966,76 @@ $('#eF').addEventListener('submit', e => { e.preventDefault(); if (!cur) return;
   if (photos[id]) { photos[id] = { ...photos[id], name }; bg(savePh(id, photos[id])) }
   cur = species().find(s => s.id === id) || cur; render(); fillDetail();
   $('#dName').textContent = cur.name; $('#dLat').textContent = cur.lat; $('#eF').hidden = true; $('#dHead').hidden = false; toast('Art gespeichert') });
+
+/* ---------- Schnelle Anzeigeversion für ältere Fotos nachträglich erstellen ---------- */
+function midTodo() {
+  const l = []; for (const [id, p] of Object.entries(photos)) for (const it of p.items)
+    if (!it.midUrl && it.url && !(it.w && it.h && Math.max(it.w, it.h) <= 2400)) l.push({ id, it });
+  return l;
+}
+function midInfo() { const n = midTodo().length, b = $('#midGo');
+  $('#midMsg').textContent = n ? `${n} ältere ${n === 1 ? 'Foto hat' : 'Fotos haben'} noch keine schnelle Anzeigeversion.` : 'Alle Fotos haben eine schnelle Anzeigeversion.';
+  b.hidden = !n }
+let midRun = false;
+$('#midGo').addEventListener('click', async () => {
+  if (midRun) return; if (!online()) { $('#midMsg').textContent = 'Dafür brauchst du Internet.'; return }
+  const todo = midTodo(); if (!todo.length) return midInfo();
+  midRun = true; const b = $('#midGo'); b.disabled = true; let ok = 0, fail = 0;
+  for (let k = 0; k < todo.length; k++) { const { id, it } = todo[k];
+    $('#midMsg').textContent = `Erstelle Anzeigeversion ${k + 1} von ${todo.length} … (die App bleibt bedienbar)`;
+    try {
+      const r = await withTimeout(fetch(it.url), 120000); if (!r.ok) throw new Error(r.status);
+      const blob = await r.blob(); const { i, u } = await loadImg(blob);
+      const w = i.naturalWidth, h = i.naturalHeight, big = Math.max(w, h) > 2400, md = big ? await toJpeg(i, 2048, .86) : null; URL.revokeObjectURL(u);
+      const p0 = photos[id]; if (!p0) continue; const idx = p0.items.findIndex(x => x.id === it.id); if (idx < 0) continue;
+      let upd = { ...p0.items[idx], w: w || it.w, h: h || it.h };
+      if (md) { const mpath = it.path.replace(/\.[a-z0-9]+$/i, '') + '_mid.jpg'; upd.midUrl = await put(mpath, md); upd.midPath = mpath }
+      const p1 = photos[id]; const items = [...p1.items]; const j = items.findIndex(x => x.id === it.id); if (j < 0) continue; items[j] = upd;
+      photos[id] = { ...p1, items }; bg(savePh(id, photos[id])); ok++;
+    } catch (e) { fail++ }
+  }
+  midRun = false; b.disabled = false; midInfo();
+  toast(`${ok} Anzeigeversion${ok === 1 ? '' : 'en'} erstellt${fail ? `, ${fail} nicht möglich` : ''}`, 4000);
+  if (fail) $('#midMsg').textContent += ` ${fail} Foto${fail === 1 ? '' : 's'} konnte${fail === 1 ? '' : 'n'} nicht verarbeitet werden (z. B. HEIC-Format am PC).`;
+});
+
+/* ---------- Foto gross ansehen und zoomen ---------- */
+const zv = { s: 1, x: 0, y: 0, pts: new Map(), start: null, lastTap: 0 };
+function zApply(anim) { const img = $('#zImg'); img.style.transition = anim ? 'transform .2s ease-out' : 'none'; img.style.transform = `translate(${zv.x}px, ${zv.y}px) scale(${zv.s})` }
+function zClamp() { const img = $('#zImg'), box = $('#zv').getBoundingClientRect();
+  if (zv.s <= 1) { zv.s = 1; zv.x = 0; zv.y = 0; return }
+  const w = img.offsetWidth * zv.s, h = img.offsetHeight * zv.s, mx = Math.max(0, (w - box.width) / 2), my = Math.max(0, (h - box.height) / 2);
+  zv.x = Math.min(mx, Math.max(-mx, zv.x)); zv.y = Math.min(my, Math.max(-my, zv.y)) }
+function zZoomAt(cx, cy, ns) { const box = $('#zv').getBoundingClientRect(), ox = cx - box.left - box.width / 2, oy = cy - box.top - box.height / 2;
+  ns = Math.min(8, Math.max(1, ns)); const k = ns / zv.s; zv.x = ox - (ox - zv.x) * k; zv.y = oy - (oy - zv.y) * k; zv.s = ns; zClamp() }
+function openZoom(it) {
+  if (!it) return; const v = $('#zv'), img = $('#zImg'); zv.s = 1; zv.x = 0; zv.y = 0; zv.pts.clear();
+  const lo = mid(it), hi = full(it); img.src = lo; zApply(); v.hidden = false; document.body.classList.add('zoomon');
+  $('#zHint').textContent = 'Zum Zoomen spreizen oder doppelt tippen'; $('#zHint').classList.add('on'); setTimeout(() => $('#zHint').classList.remove('on'), 2500);
+  if (hi && hi !== lo) { const tok = (zv.tok = (zv.tok || 0) + 1), i2 = new Image(); i2.onload = () => { if (zv.tok === tok && !v.hidden) img.src = hi }; i2.src = hi }
+}
+function closeZoom() { $('#zv').hidden = true; document.body.classList.remove('zoomon'); zv.tok = (zv.tok || 0) + 1 }
+$('#dBig').addEventListener('click', e => { if (e.target.closest('[data-nav]')) return; if (e.target.tagName !== 'IMG' || !cur || !photos[cur.id]) return;
+  const it = photos[cur.id].items.find(x => x.id === sel); openZoom(it) });
+$('#zClose').addEventListener('click', closeZoom);
+{ const v = $('#zv');
+  v.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; v.setPointerCapture(e.pointerId); zv.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (zv.pts.size === 2) { const [a, b] = [...zv.pts.values()]; zv.start = { d: Math.hypot(a.x - b.x, a.y - b.y), s: zv.s, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, x: zv.x, y: zv.y } }
+    else zv.start = { px: e.clientX, py: e.clientY, x: zv.x, y: zv.y, moved: false } });
+  v.addEventListener('pointermove', e => { if (!zv.pts.has(e.pointerId)) return; zv.pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (zv.pts.size === 2 && zv.start && zv.start.d) { const [a, b] = [...zv.pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      zv.s = zv.start.s; zv.x = zv.start.x + (cx - zv.start.cx); zv.y = zv.start.y + (cy - zv.start.cy); zZoomAt(cx, cy, zv.start.s * d / zv.start.d); zApply() }
+    else if (zv.pts.size === 1 && zv.start && zv.start.px != null) { const dx = e.clientX - zv.start.px, dy = e.clientY - zv.start.py; if (Math.hypot(dx, dy) > 6) zv.start.moved = true;
+      if (zv.s > 1) { zv.x = zv.start.x + dx; zv.y = zv.start.y + dy; zClamp(); zApply() } else { $('#zImg').style.transform = `translateY(${dy}px)`; $('#zImg').style.opacity = String(1 - Math.min(.6, Math.abs(dy) / 400)) } } });
+  const up = e => { if (!zv.pts.has(e.pointerId)) return; const st = zv.start; zv.pts.delete(e.pointerId);
+    if (zv.pts.size === 1) { const [a] = [...zv.pts.values()]; zv.start = { px: a.x, py: a.y, x: zv.x, y: zv.y, moved: true }; return }
+    if (zv.pts.size) return; $('#zImg').style.opacity = '';
+    if (st && st.px != null && zv.s === 1) { const dy = e.clientY - st.py; if (Math.abs(dy) > 120) { closeZoom(); return } zApply(true) }
+    if (st && st.px != null && !st.moved) { const now = Date.now();
+      if (now - zv.lastTap < 300) { zZoomAt(e.clientX, e.clientY, zv.s > 1.2 ? 1 : 2.5); zApply(true); zv.lastTap = 0 } else zv.lastTap = now }
+    zv.start = null };
+  v.addEventListener('pointerup', up); v.addEventListener('pointercancel', up);
+  v.addEventListener('wheel', e => { e.preventDefault(); zZoomAt(e.clientX, e.clientY, zv.s * Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0025))); zApply() }, { passive: false });
+  v.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault() }, { passive: false });
+  document.addEventListener('keydown', e => { if (v.hidden) return; if (/^Arrow/.test(e.key)) { e.stopImmediatePropagation(); return } if (e.key === 'Escape') { e.stopImmediatePropagation(); closeZoom() } else if (e.key === '+' || e.key === '=') { const b = v.getBoundingClientRect(); zZoomAt(b.width / 2, b.height / 2, zv.s * 1.4); zApply(true) } else if (e.key === '-') { const b = v.getBoundingClientRect(); zZoomAt(b.width / 2, b.height / 2, zv.s / 1.4); zApply(true) } }, true);
+}
