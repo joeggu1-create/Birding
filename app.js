@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=19";
+import { firebaseConfig } from "./config.js?v=23";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), st = getStorage(fb);
@@ -22,6 +22,12 @@ const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40c7-1 11
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const today = () => new Date().toLocaleDateString('sv-SE');
 
+const VW = [["Ringelgans","Branta bernicla",6],["Rothalsgans","Branta ruficollis",6],["Kanadagans","Branta canadensis",6],["Weisswangengans","Branta leucopsis",6],["Schneegans","Anser caerulescens",6],["Graugans","Anser anser",6],["Kurzschnabelgans","Anser brachyrhynchus",6],["Wald-/Tundrasaatgans","Anser fabalis/serrirostris",6],["Blässgans","Anser albifrons",6],["Zwerggans","Anser erythropus",6],["Höckerschwan","Cygnus olor",6],["Zwergschwan","Cygnus columbianus",6],["Singschwan","Cygnus cygnus",6],["Nilgans","Alopochen aegyptiaca",6],["Brandgans","Tadorna tadorna",6],["Rostgans","Tadorna ferruginea",6],["Brautente","Aix sponsa",6],["Mandarinente","Aix galericulata",6],["Knäkente","Spatula querquedula",6],["Blauflügelente","Spatula discors",6],["Löffelente","Spatula clypeata",6],["Schnatterente","Mareca strepera",6],["Pfeifente","Mareca penelope",6],["Stockente","Anas platyrhynchos",6],["Spiessente","Anas acuta",6],["Krickente","Anas crecca",6],["Marmelente","Marmaronetta angustirostris",6],["Kolbenente","Netta rufina",6],["Tafelente","Aythya ferina",6],["Moorente","Aythya nyroca",6],["Ringschnabelente","Aythya collaris",6],["Reiherente","Aythya fuligula",6],["Bergente","Aythya marila",6],["Kleine Bergente","Aythya affinis",6],["Eiderente","Somateria mollissima",6],["Samtente","Melanitta fusca",6],["Trauerente","Melanitta nigra",6],["Eisente","Clangula hyemalis",6],["Schellente","Bucephala clangula",6],["Zwergsäger","Mergellus albellus",6],["Gänsesäger","Mergus merganser",6],["Mittelsäger","Mergus serrator",6],["Schwarzkopfruderente","Oxyura jamaicensis",6],["Weisskopfruderente","Oxyura leucocephala",6],["Haselhuhn","Tetrastes bonasia",47],["Alpenschneehuhn","Lagopus muta",47],["Auerhuhn","Tetrao urogallus",47],["Birkhuhn","Lyrurus tetrix",47],["Rebhuhn","Perdix perdix",47],["Jagdfasan","Phasianus colchicus",47],["Wachtel","Coturnix coturnix",47],["Rothuhn","Alectoris rufa",47],["Steinhuhn","Alectoris graeca",47],["Ziegenmelker","Caprimulgus europaeus",12],["Alpensegler","Tachymarptis melba",7],["Mauersegler","Apus apus",7],["Fahlsegler","Apus pallidus",7],["Grosstrappe","Otis tarda",39],["Saharakragentrappe","Chlamydotis undulata",39],["Steppenkragentrappe","Chlamydotis macqueenii",39],["Zwergtrappe","Tetrax tetrax",39],["Häherkuckuck","Clamator glandarius",22],["Kuckuck","Cuculus canorus",22],["Steppenflughuhn","Syrrhaptes paradoxus",54],["Strassentaube","Columba livia domestica",19],["Hohltaube","Columba oenas",19],["Ringeltaube","Columba palumbus",19],["Turteltaube","Streptopelia turtur",19],["Türkentaube","Streptopelia decaocto",19],["Wasserralle","Rallus aquaticus",55],["Wachtelkönig","Crex crex",55],["Tüpfelsumpfhuhn","Porzana porzana",55],["Teichhuhn","Gallinula chloropus",55],["Blässhuhn","Fulica atra",55],["Zwergsultanshuhn","Porphyrio martinica",55],["Purpurhuhn","Porphyrio porphyrio",55],["Zwergsumpfhuhn","Zapornia pusilla",55],["Kleines Sumpfhuhn","Zapornia parva",55],["Kranich","Grus grus",28],["Zwergtaucher","Tachybaptus ruficollis",51],["Rothalstaucher","Podiceps grisegena",51],["Haubentaucher","Podiceps cristatus",51],["Ohrentaucher","Podiceps auritus",51],["Schwarzhalstaucher","Podiceps nigricollis",51],["Rosaflamingo","Phoenicopterus roseus",48],["Triel","Burhinus oedicnemus",10],["Austernfischer","Haematopus ostralegus",29],["Stelzenläufer","Himantopus himantopus",56],["Säbelschnäbler","Recurvirostra avosetta",56],["Kiebitz","Vanellus vanellus",15],["Steppenkiebitz","Vanellus gregarius",15],["Goldregenpfeifer","Pluvialis apricaria",15],["Tundragoldregenpfeifer","Pluvialis fulva",15],["Kiebitzregenpfeifer","Pluvialis squatarola",15],["Sandregenpfeifer","Charadrius hiaticula",15],["Flussregenpfeifer","Charadrius dubius",15],["Keilschwanzregenpfeifer","Charadrius vociferus",15],["Seeregenpfeifer","Anarhynchus alexandrinus",15],["Mornellregenpfeifer","Eudromias morinellus",15],["Regenbrachvogel","Numenius phaeopus",59],["Dünnschnabelbrachvogel","Numenius tenuirostris",59],["Grosser Brachvogel","Numenius arquata",59],["Pfuhlschnepfe","Limosa lapponica",59],["Uferschnepfe","Limosa limosa",59],["Steinwälzer","Arenaria interpres",59],["Knutt","Calidris canutus",59],["Kampfläufer","Calidris pugnax",59],["Sumpfläufer","Calidris falcinellus",59],["Sichelstrandläufer","Calidris ferruginea",59],["Temminckstrandläufer","Calidris temminckii",59],["Sanderling","Calidris alba",59],["Alpenstrandläufer","Calidris alpina",59],["Meerstrandläufer","Calidris maritima",59],["Zwergstrandläufer","Calidris minuta",59],["Weissbürzelstrandläufer","Calidris fuscicollis",59],["Grasläufer","Calidris subruficollis",59],["Graubruststrandläufer","Calidris melanotos",59],["Waldschnepfe","Scolopax rusticola",59],["Zwergschnepfe","Lymnocryptes minimus",59],["Doppelschnepfe","Gallinago media",59],["Bekassine","Gallinago gallinago",59],["Terekwasserläufer","Xenus cinereus",59],["Odinshühnchen","Phalaropus lobatus",59],["Thorshühnchen","Phalaropus fulicarius",59],["Flussuferläufer","Actitis hypoleucos",59],["Drosseluferläufer","Actitis macularius",59],["Waldwasserläufer","Tringa ochropus",59],["Rotschenkel","Tringa totanus",59],["Teichwasserläufer","Tringa stagnatilis",59],["Bruchwasserläufer","Tringa glareola",59],["Dunkler Wasserläufer","Tringa erythropus",59],["Grünschenkel","Tringa nebularia",59],["Rennvogel","Cursorius cursor",27],["Rotflügelbrachschwalbe","Glareola pratincola",27],["Schwarzflügelbrachschwalbe","Glareola nordmanni",27],["Dreizehenmöwe","Rissa tridactyla",33],["Elfenbeinmöwe","Pagophila eburnea",33],["Schwalbenmöwe","Xema sabini",33],["Dünnschnabelmöwe","Chroicocephalus genei",33],["Lachmöwe","Chroicocephalus ridibundus",33],["Zwergmöwe","Hydrocoloeus minutus",33],["Aztekenmöwe","Leucophaeus atricilla",33],["Präriemöwe","Leucophaeus pipixcan",33],["Korallenmöwe","Ichthyaetus audouinii",33],["Schwarzkopfmöwe","Ichthyaetus melanocephalus",33],["Sturmmöwe","Larus canus",33],["Mantelmöwe","Larus marinus",33],["Eismöwe","Larus hyperboreus",33],["Polarmöwe","Larus glaucoides",33],["Silbermöwe","Larus argentatus",33],["Steppenmöwe","Larus cachinnans",33],["Mittelmeermöwe","Larus michahellis",33],["Heringsmöwe","Larus fuscus",33],["Lachseeschwalbe","Gelochelidon nilotica",33],["Raubseeschwalbe","Hydroprogne caspia",33],["Rüppellseeschwalbe","Thalasseus bengalensis",33],["Brandseeschwalbe","Thalasseus sandvicensis",33],["Zwergseeschwalbe","Sternula albifrons",33],["Rosenseeschwalbe","Sterna dougallii",33],["Flussseeschwalbe","Sterna hirundo",33],["Küstenseeschwalbe","Sterna paradisaea",33],["Weissbartseeschwalbe","Chlidonias hybrida",33],["Weissflügelseeschwalbe","Chlidonias leucopterus",33],["Trauerseeschwalbe","Chlidonias niger",33],["Skua","Stercorarius skua",61],["Spatelraubmöwe","Stercorarius pomarinus",61],["Schmarotzerraubmöwe","Stercorarius parasiticus",61],["Falkenraubmöwe","Stercorarius longicaudus",61],["Trottellumme","Uria aalge",5],["Langschnabelalk","Brachyramphus perdix",5],["Sterntaucher","Gavia stellata",26],["Prachttaucher","Gavia arctica",26],["Pazifiktaucher","Gavia pacifica",26],["Eistaucher","Gavia immer",26],["Gelbschnabeltaucher","Gavia adamsii",26],["Sturmschwalbe","Hydrobates pelagicus",31],["Wellenläufer","Hydrobates leucorhous",31],["Madeirawellenläufer","Hydrobates castro",31],["Sepiasturmtaucher","Calonectris diomedea",52],["Corysturmtaucher","Calonectris borealis",52],["Dunkler Sturmtaucher","Ardenna grisea",52],["Atlantiksturmtaucher","Puffinus puffinus",52],["Mittelmeersturmtaucher","Puffinus yelkouan",52],["Schwarzstorch","Ciconia nigra",16],["Weissstorch","Ciconia ciconia",16],["Basstölpel","Morus bassanus",64],["Zwergscharbe","Microcarbo pygmaeus",46],["Kormoran","Phalacrocorax carbo",46],["Krähenscharbe","Gulosus aristotelis",46],["Heiliger Ibis","Threskiornis aethiopicus",66],["Waldrapp","Geronticus eremita",66],["Sichler","Plegadis falcinellus",66],["Löffler","Platalea leucorodia",66],["Rohrdommel","Botaurus stellaris",8],["Zwergdommel","Botaurus minutus",8],["Nachtreiher","Nycticorax nycticorax",8],["Rallenreiher","Ardeola ralloides",8],["Kuhreiher","Ardea ibis",8],["Graureiher","Ardea cinerea",8],["Purpurreiher","Ardea purpurea",8],["Silberreiher","Ardea alba",8],["Seidenreiher","Egretta garzetta",8],["Rosapelikan","Pelecanus onocrotalus",45],["Rötelpelikan","Pelecanus rufescens",45],["Krauskopfpelikan","Pelecanus crispus",45],["Fischadler","Pandion haliaetus",40],["Gleitaar","Elanus caeruleus",0],["Bartgeier","Gypaetus barbatus",0],["Schmutzgeier","Neophron percnopterus",0],["Wespenbussard","Pernis apivorus",0],["Gänsegeier","Gyps fulvus",0],["Mönchsgeier","Aegypius monachus",0],["Schlangenadler","Circaetus gallicus",0],["Schreiadler","Clanga pomarina",0],["Schelladler","Clanga clanga",0],["Zwergadler","Hieraaetus pennatus",0],["Steinadler","Aquila chrysaetos",0],["Sperber","Accipiter nisus",0],["Habicht","Astur gentilis",0],["Rohrweihe","Circus aeruginosus",0],["Kornweihe","Circus cyaneus",0],["Steppenweihe","Circus macrourus",0],["Wiesenweihe","Circus pygargus",0],["Rotmilan","Milvus milvus",0],["Schwarzmilan","Milvus migrans",0],["Seeadler","Haliaeetus albicilla",0],["Raufussbussard","Buteo lagopus",0],["Adlerbussard","Buteo rufinus",0],["Mäusebussard","Buteo buteo",0],["Schleiereule","Tyto alba",70],["Raufusskauz","Aegolius funereus",62],["Steinkauz","Athene noctua",62],["Sperbereule","Surnia ulula",62],["Sperlingskauz","Glaucidium passerinum",62],["Zwergohreule","Otus scops",62],["Waldohreule","Asio otus",62],["Sumpfohreule","Asio flammeus",62],["Uhu","Bubo bubo",62],["Waldkauz","Strix aluco",62],["Wiedehopf","Upupa epops",71],["Blauracke","Coracias garrulus",20],["Eisvogel","Alcedo atthis",4],["Blauwangenspint","Merops persicus",35],["Bienenfresser","Merops apiaster",35],["Wendehals","Jynx torquilla",50],["Dreizehenspecht","Picoides tridactylus",50],["Mittelspecht","Dendrocoptes medius",50],["Kleinspecht","Dryobates minor",50],["Buntspecht","Dendrocopos major",50],["Weissrückenspecht","Dendrocopos leucotos",50],["Schwarzspecht","Dryocopus martius",50],["Grünspecht","Picus viridis",50],["Grauspecht","Picus canus",50],["Rötelfalke","Falco naumanni",24],["Turmfalke","Falco tinnunculus",24],["Rotfussfalke","Falco vespertinus",24],["Eleonorenfalke","Falco eleonorae",24],["Merlin","Falco columbarius",24],["Baumfalke","Falco subbuteo",24],["Würgfalke","Falco cherrug",24],["Gerfalke","Falco rusticolus",24],["Wanderfalke","Falco peregrinus",24],["Pirol","Oriolus oriolus",38],["Raubwürger","Lanius excubitor",32],["Schwarzstirnwürger","Lanius minor",32],["Rotkopfwürger","Lanius senator",32],["Isabell-/Rotschwanzwürger","Lanius isabellinus/phoenicuroides",32],["Neuntöter","Lanius collurio",32],["Eichelhäher","Garrulus glandarius",21],["Elster","Pica pica",21],["Tannenhäher","Nucifraga caryocatactes",21],["Alpenkrähe","Pyrrhocorax pyrrhocorax",21],["Alpendohle","Pyrrhocorax graculus",21],["Dohle","Coloeus monedula",21],["Saatkrähe","Corvus frugilegus",21],["Rabenkrähe","Corvus corone",21],["Nebelkrähe","Corvus cornix",21],["Kolkrabe","Corvus corax",21],["Seidenschwanz","Bombycilla garrulus",9],["Tannenmeise","Periparus ater",42],["Haubenmeise","Lophophanes cristatus",42],["Sumpfmeise","Poecile palustris",42],["Mönchsmeise (Alpen- oder Weidenmeise)","Poecile montanus",42],["Alpenmeise","Poecile montanus montanus",42],["Weidenmeise","Poecile montanus rhenanus/salicarius",42],["Blaumeise","Cyanistes caeruleus",42],["Kohlmeise","Parus major",42],["Beutelmeise","Remiz pendulinus",58],["Bartmeise","Panurus biarmicus",41],["Heidelerche","Lullula arborea",3],["Weissflügellerche","Alauda leucoptera",3],["Feldlerche","Alauda arvensis",3],["Haubenlerche","Galerida cristata",3],["Ohrenlerche","Eremophila alpestris",3],["Kurzzehenlerche","Calandrella brachydactyla",3],["Bergkalanderlerche","Melanocorypha bimaculata",3],["Kalanderlerche","Melanocorypha calandra",3],["Stummellerche","Alaudala rufescens",3],["Uferschwalbe","Riparia riparia",30],["Felsenschwalbe","Ptyonoprogne rupestris",30],["Rauchschwalbe","Hirundo rustica",30],["Mehlschwalbe","Delichon urbicum",30],["Rötelschwalbe","Cecropis rufula",30],["Seidensänger","Cettia cetti",14],["Schwanzmeise","Aegithalos caudatus",2],["Waldlaubsänger","Phylloscopus sibilatrix",49],["Berglaubsänger","Phylloscopus bonelli",49],["Tienschanlaubsänger","Phylloscopus humei",49],["Gelbbrauenlaubsänger","Phylloscopus inornatus",49],["Goldhähnchenlaubsänger","Phylloscopus proregulus",49],["Bartlaubsänger","Phylloscopus schwarzi",49],["Dunkellaubsänger","Phylloscopus fuscatus",49],["Fitis","Phylloscopus trochilus",49],["Zilpzalp","Phylloscopus collybita",49],["Zilpzalp (ssp. tristis), Taigazilpzalp","Phylloscopus collybita tristis",49],["Iberienzilpzalp","Phylloscopus ibericus",49],["Grünlaubsänger","Phylloscopus trochiloides",49],["Drosselrohrsänger","Acrocephalus arundinaceus",1],["Mariskenrohrsänger","Acrocephalus melanopogon",1],["Seggenrohrsänger","Acrocephalus paludicola",1],["Schilfrohrsänger","Acrocephalus schoenobaenus",1],["Feldrohrsänger","Acrocephalus agricola",1],["Buschrohrsänger","Acrocephalus dumetorum",1],["Teichrohrsänger","Acrocephalus scirpaceus",1],["Sumpfrohrsänger","Acrocephalus palustris",1],["Buschspötter","Iduna caligata",1],["Orpheusspötter","Hippolais polyglotta",1],["Gelbspötter","Hippolais icterina",1],["Schlagschwirl","Locustella fluviatilis",34],["Rohrschwirl","Locustella luscinioides",34],["Feldschwirl","Locustella naevia",34],["Zistensänger","Cisticola juncidis",18],["Mönchsgrasmücke","Sylvia atricapilla",65],["Gartengrasmücke","Sylvia borin",65],["Sperbergrasmücke","Curruca nisoria",65],["Klappergrasmücke","Curruca curruca",65],["Orpheusgrasmücke","Curruca hortensis",65],["Samtkopfgrasmücke","Curruca melanocephala",65],["Weissbartgrasmücke, unbestimmt","Curruca iberiae/cantillans/subalpina",65],["Dorngrasmücke","Curruca communis",65],["Brillengrasmücke","Curruca conspicillata",65],["Provencegrasmücke","Curruca undata",65],["Sommergoldhähnchen","Regulus ignicapilla",57],["Wintergoldhähnchen","Regulus regulus",57],["Zaunkönig","Troglodytes troglodytes",68],["Kleiber","Sitta europaea",60],["Mauerläufer","Tichodroma muraria",67],["Waldbaumläufer","Certhia familiaris",13],["Gartenbaumläufer","Certhia brachydactyla",13],["Rosenstar","Pastor roseus",63],["Star","Sturnus vulgaris",63],["Einfarbstar","Sturnus unicolor",63],["Schieferdrossel","Geokichla sibirica",69],["Singdrossel","Turdus philomelos",69],["Misteldrossel","Turdus viscivorus",69],["Rotdrossel","Turdus iliacus",69],["Amsel","Turdus merula",69],["Wacholderdrossel","Turdus pilaris",69],["Ringdrossel","Turdus torquatus",69],["Heckensänger","Cercotrichas galactotes",37],["Grauschnäpper","Muscicapa striata",37],["Rotkehlchen","Erithacus rubecula",37],["Weisskehlsänger","Irania gutturalis",37],["Sprosser","Luscinia luscinia",37],["Nachtigall","Luscinia megarhynchos",37],["Blaukehlchen","Luscinia svecica",37],["Zwergschnäpper","Ficedula parva",37],["Halbringschnäpper","Ficedula semitorquata",37],["Trauerschnäpper","Ficedula hypoleuca",37],["Halsbandschnäpper","Ficedula albicollis",37],["Hausrotschwanz","Phoenicurus ochruros",37],["Gartenrotschwanz","Phoenicurus phoenicurus",37],["Steinrötel","Monticola saxatilis",37],["Blaumerle","Monticola solitarius",37],["Braunkehlchen","Saxicola rubetra",37],["Schwarzkehlchen","Saxicola rubicola",37],["Steinschmätzer","Oenanthe oenanthe",37],["Wüstensteinschmätzer","Oenanthe deserti",37],["Mauren-/Balkansteinschmätzer","Oenanthe hispanica/melanoleuca",37],["Wasseramsel","Cinclus cinclus",17],["Steinsperling","Petronia petronia",44],["Schneesperling","Montifringilla nivalis",44],["Feldsperling","Passer montanus",44],["Weidensperling","Passer hispaniolensis",44],["Italiensperling","Passer italiae",44],["Haussperling","Passer domesticus",44],["Alpenbraunelle","Prunella collaris",53],["Heckenbraunelle","Prunella modularis",53],["Schafstelze","Motacilla flava",36],["Zitronenstelze","Motacilla citreola",36],["Gebirgsstelze","Motacilla cinerea",36],["Bachstelze","Motacilla alba",36],["Spornpieper","Anthus richardi",36],["Brachpieper","Anthus campestris",36],["Wiesenpieper","Anthus pratensis",36],["Baumpieper","Anthus trivialis",36],["Waldpieper","Anthus hodgsoni",36],["Rotkehlpieper","Anthus cervinus",36],["Bergpieper","Anthus spinoletta",36],["Buchfink","Fringilla coelebs",25],["Bergfink","Fringilla montifringilla",25],["Kernbeisser","Coccothraustes coccothraustes",25],["Hakengimpel","Pinicola enucleator",25],["Gimpel","Pyrrhula pyrrhula",25],["Wüstengimpel","Bucanetes githagineus",25],["Karmingimpel","Carpodacus erythrinus",25],["Grünfink","Chloris chloris",25],["Berghänfling","Linaria flavirostris",25],["Bluthänfling","Linaria cannabina",25],["Alpenbirkenzeisig","Acanthis flammea cabaret",25],["Fichtenkreuzschnabel","Loxia curvirostra",25],["Stieglitz","Carduelis carduelis",25],["Zitronenzeisig","Carduelis citrinella",25],["Girlitz","Serinus serinus",25],["Erlenzeisig","Spinus spinus",25],["Spornammer","Calcarius lapponicus",11],["Schneeammer","Plectrophenax nivalis",11],["Grauammer","Emberiza calandra",23],["Goldammer","Emberiza citrinella",23],["Fichtenammer","Emberiza leucocephalos",23],["Zippammer","Emberiza cia",23],["Ortolan","Emberiza hortulana",23],["Zaunammer","Emberiza cirlus",23],["Zwergammer","Emberiza pusilla",23],["Waldammer","Emberiza rustica",23],["Kappenammer","Emberiza melanocephala",23],["Rohrammer","Emberiza schoeniclus",23],["Singammer","Melospiza melodia",43]]; // Alle Arten der Vogelwarte (vogelwarte.ch): Name, wissenschaftlich, Familie
+const VWFAM = [10, 20, 17, 18, 12, 8, 0, 2, 9, 23, 7, 31, 2, 22, 20, 7, 9, 26, 20, 4, 12, 16, 3, 31, 14, 30, 6, 7, 5, 7, 19, 8, 15, 8, 20, 12, 29, 25, 15, 5, 10, 17, 17, 31, 27, 9, 9, 1, 9, 20, 13, 6, 8, 28, 4, 5, 7, 21, 17, 7, 22, 8, 11, 23, 8, 20, 9, 22, 21, 24, 11, 12];
+const vwNorm = x => String(x || '').trim().toLowerCase().replace(/ß/g, 'ss');
+const VWN = new Map(VW.map(v => [vwNorm(v[0]), v])), VWL = new Map(VW.map(v => [vwNorm(v[1]), v]));
+const vwFind = n => VWN.get(vwNorm(n)) || null, vwByLat = l => l ? VWL.get(vwNorm(l)) || null : null;
+const VWSUG = VW.filter(v => !/unbestimmt|\/|\(/.test(v[0])).map(v => v[0]);
 let BASE = [["Schnatterente","Mareca strepera"],["Stockente","Anas platyrhynchos"],["Kolbenente","Netta rufina"],["Tafelente","Aythya ferina"],["Reiherente","Aythya fuligula"],["Gänsesäger","Mergus merganser"],["Graugans","Anser anser"],["Höckerschwan","Cygnus olor"],["Haselhuhn","Tetrastes bonasia"],["Alpenschneehuhn","Lagopus muta"],["Auerhuhn","Tetrao urogallus"],["Birkhuhn","Lyrurus tetrix"],["Wachtel","Coturnix coturnix"],["Steinhuhn","Alectoris graeca"],["Rebhuhn","Perdix perdix"],["Ziegenmelker","Caprimulgus europaeus"],["Alpensegler","Tachymarptis melba"],["Mauersegler","Apus apus"],["Fahlsegler","Apus pallidus"],["Kuckuck","Cuculus canorus"],["Hohltaube","Columba oenas"],["Ringeltaube","Columba palumbus"],["Strassentaube","Columba livia f. domestica"],["Turteltaube","Streptopelia turtur"],["Türkentaube","Streptopelia decaocto"],["Wasserralle","Rallus aquaticus"],["Wachtelkönig","Crex crex"],["Tüpfelsumpfhuhn","Porzana porzana"],["Teichhuhn","Gallinula chloropus"],["Blässhuhn","Fulica atra"],["Kleines Sumpfhuhn","Zapornia parva"],["Zwergtaucher","Tachybaptus ruficollis"],["Haubentaucher","Podiceps cristatus"],["Schwarzhalstaucher","Podiceps nigricollis"],["Kiebitz","Vanellus vanellus"],["Flussregenpfeifer","Charadrius dubius"],["Waldschnepfe","Scolopax rusticola"],["Flussuferläufer","Actitis hypoleucos"],["Lachmöwe","Chroicocephalus ridibundus"],["Mittelmeermöwe","Larus michahellis"],["Flussseeschwalbe","Sterna hirundo"],["Weissstorch","Ciconia ciconia"],["Kormoran","Phalacrocorax carbo"],["Zwergdommel","Botaurus minutus"],["Graureiher","Ardea cinerea"],["Purpurreiher","Ardea purpurea"],["Wespenbussard","Pernis apivorus"],["Bartgeier","Gypaetus barbatus"],["Schlangenadler","Circaetus gallicus"],["Steinadler","Aquila chrysaetos"],["Sperber","Accipiter nisus"],["Habicht","Astur gentilis"],["Rotmilan","Milvus milvus"],["Schwarzmilan","Milvus migrans"],["Mäusebussard","Buteo buteo"],["Schleiereule","Tyto alba"],["Raufusskauz","Aegolius funereus"],["Sperlingskauz","Glaucidium passerinum"],["Steinkauz","Athene noctua"],["Zwergohreule","Otus scops"],["Waldohreule","Asio otus"],["Uhu","Bubo bubo"],["Waldkauz","Strix aluco"],["Wiedehopf","Upupa epops"],["Eisvogel","Alcedo atthis"],["Bienenfresser","Merops apiaster"],["Wendehals","Jynx torquilla"],["Dreizehenspecht","Picoides tridactylus"],["Mittelspecht","Dendrocoptes medius"],["Kleinspecht","Dryobates minor"],["Buntspecht","Dendrocopos major"],["Weissrückenspecht","Dendrocopos leucotos"],["Schwarzspecht","Dryocopus martius"],["Grünspecht","Picus viridis"],["Grauspecht","Picus canus"],["Turmfalke","Falco tinnunculus"],["Baumfalke","Falco subbuteo"],["Wanderfalke","Falco peregrinus"],["Pirol","Oriolus oriolus"],["Neuntöter","Lanius collurio"],["Eichelhäher","Garrulus glandarius"],["Elster","Pica pica"],["Tannenhäher","Nucifraga caryocatactes"],["Alpenkrähe","Pyrrhocorax pyrrhocorax"],["Alpendohle","Pyrrhocorax graculus"],["Dohle","Coloeus monedula"],["Saatkrähe","Corvus frugilegus"],["Rabenkrähe","Corvus corone"],["Nebelkrähe","Corvus cornix"],["Kolkrabe","Corvus corax"],["Tannenmeise","Periparus ater"],["Haubenmeise","Lophophanes cristatus"],["Sumpfmeise","Poecile palustris"],["Mönchsmeise","Poecile montanus"],["Blaumeise","Cyanistes caeruleus"],["Kohlmeise","Parus major"],["Bartmeise","Panurus biarmicus"],["Heidelerche","Lullula arborea"],["Feldlerche","Alauda arvensis"],["Uferschwalbe","Riparia riparia"],["Felsenschwalbe","Ptyonoprogne rupestris"],["Rauchschwalbe","Hirundo rustica"],["Mehlschwalbe","Delichon urbicum"],["Schwanzmeise","Aegithalos caudatus"],["Waldlaubsänger","Phylloscopus sibilatrix"],["Berglaubsänger","Phylloscopus bonelli"],["Fitis","Phylloscopus trochilus"],["Zilpzalp","Phylloscopus collybita"],["Drosselrohrsänger","Acrocephalus arundinaceus"],["Teichrohrsänger","Acrocephalus scirpaceus"],["Sumpfrohrsänger","Acrocephalus palustris"],["Orpheusspötter","Hippolais polyglotta"],["Gelbspötter","Hippolais icterina"],["Rohrschwirl","Locustella luscinioides"],["Feldschwirl","Locustella naevia"],["Mönchsgrasmücke","Sylvia atricapilla"],["Gartengrasmücke","Sylvia borin"],["Klappergrasmücke","Curruca curruca"],["Dorngrasmücke","Curruca communis"],["Sommergoldhähnchen","Regulus ignicapilla"],["Wintergoldhähnchen","Regulus regulus"],["Zaunkönig","Troglodytes troglodytes"],["Kleiber","Sitta europaea"],["Mauerläufer","Tichodroma muraria"],["Waldbaumläufer","Certhia familiaris"],["Gartenbaumläufer","Certhia brachydactyla"],["Star","Sturnus vulgaris"],["Singdrossel","Turdus philomelos"],["Misteldrossel","Turdus viscivorus"],["Amsel","Turdus merula"],["Wacholderdrossel","Turdus pilaris"],["Ringdrossel","Turdus torquatus"],["Grauschnäpper","Muscicapa striata"],["Rotkehlchen","Erithacus rubecula"],["Nachtigall","Luscinia megarhynchos"],["Blaukehlchen","Luscinia svecica"],["Trauerschnäpper","Ficedula hypoleuca"],["Halsbandschnäpper","Ficedula albicollis"],["Hausrotschwanz","Phoenicurus ochruros"],["Gartenrotschwanz","Phoenicurus phoenicurus"],["Steinrötel","Monticola saxatilis"],["Blaumerle","Monticola solitarius"],["Braunkehlchen","Saxicola rubetra"],["Schwarzkehlchen","Saxicola rubicola"],["Steinschmätzer","Oenanthe oenanthe"],["Wasseramsel","Cinclus cinclus"],["Schneesperling","Montifringilla nivalis"],["Feldsperling","Passer montanus"],["Italiensperling","Passer italiae"],["Haussperling","Passer domesticus"],["Alpenbraunelle","Prunella collaris"],["Heckenbraunelle","Prunella modularis"],["Schafstelze","Motacilla flava"],["Gebirgsstelze","Motacilla cinerea"],["Bachstelze","Motacilla alba"],["Brachpieper","Anthus campestris"],["Wiesenpieper","Anthus pratensis"],["Baumpieper","Anthus trivialis"],["Bergpieper","Anthus spinoletta"],["Buchfink","Fringilla coelebs"],["Kernbeisser","Coccothraustes coccothraustes"],["Gimpel","Pyrrhula pyrrhula"],["Karmingimpel","Carpodacus erythrinus"],["Grünfink","Chloris chloris"],["Bluthänfling","Linaria cannabina"],["Birkenzeisig","Acanthis flammea"],["Fichtenkreuzschnabel","Loxia curvirostra"],["Stieglitz","Carduelis carduelis"],["Zitronenzeisig","Carduelis citrinella"],["Girlitz","Serinus serinus"],["Erlenzeisig","Spinus spinus"],["Grauammer","Emberiza calandra"],["Goldammer","Emberiza citrinella"],["Zippammer","Emberiza cia"],["Zaunammer","Emberiza cirlus"],["Rohrammer","Emberiza schoeniclus"],["Bergfink","Fringilla montifringilla"],["Rotdrossel","Turdus iliacus"],["Silberreiher","Ardea alba"],["Krickente","Anas crecca"],["Pfeifente","Mareca penelope"],["Löffelente","Spatula clypeata"],["Schellente","Bucephala clangula"],["Knäkente","Spatula querquedula"],["Spiessente","Anas acuta"],["Bergente","Aythya marila"],["Moorente","Aythya nyroca"],["Zwergsäger","Mergellus albellus"],["Mittelsäger","Mergus serrator"],["Brandgans","Tadorna tadorna"],["Rohrweihe","Circus aeruginosus"],["Kornweihe","Circus cyaneus"],["Fischadler","Pandion haliaetus"],["Raubwürger","Lanius excubitor"],["Kranich","Grus grus"],["Bekassine","Gallinago gallinago"],["Grosser Brachvogel","Numenius arquata"],["Sturmmöwe","Larus canus"],["Schwarzkopfmöwe","Ichthyaetus melanocephalus"],["Alpenstrandläufer","Calidris alpina"]], uid = null, unsubs = [];
 let photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = null, sel = null, busy = false, view = 'fotos';
 let ownOn = true, ownLayer = null, ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
@@ -47,7 +53,7 @@ onAuthStateChanged(auth, user => {
   $('#who').innerHTML = ICON.check + ' Angemeldet als ' + esc(user.email || ''); $('#lErr').textContent = ''; note('');
   const base = `users/${uid}`;
   unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
-  unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; render() }));
+  unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; fixCustom(); render() }));
   unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') { renderSights(); drawOwn() } }));
   unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/main`), d => { const v = d.data && d.data(); if (v) { S = cleanS(v); try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (e) {} if (view === 'info') renderInfo() } }, () => {}));
   render(); setView(location.hash.slice(1) || S.start); loadOrn();
@@ -56,6 +62,8 @@ function note(t) { $('#note').textContent = t }
 function toast(msg, ms = 2600) { let t = document.getElementById('toast'); if (!t) { t = document.createElement('div'); t.id = 'toast'; t.setAttribute('role', 'status'); document.body.appendChild(t) }
   t.innerHTML = ICON.check + ' ' + esc(msg); t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), ms) }
 
+function toastErr(msg) { let t = document.getElementById('toastE'); if (!t) { t = document.createElement('div'); t.id = 'toastE'; t.setAttribute('role', 'alert'); document.body.appendChild(t); t.addEventListener('click', () => t.classList.remove('on')) }
+  t.innerHTML = `<b>!</b><span>${esc(msg)}</span><small>Antippen zum Schliessen</small>`; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 12000) }
 /* ---------- Fotoliste ---------- */
 function norm(d) {
   if (!d || !Array.isArray(d.items)) return null;
@@ -70,13 +78,13 @@ const coverOf = p => p && (p.items.find(x => x.id === p.cover) || p.items[0]);
 
 function species() {
   const list = BASE.map(([n, l]) => ({ id: slug(n), name: n, lat: l, own: false }));
-  for (const [id, c] of Object.entries(custom)) list.push({ id, name: c.name, lat: c.lat || '', own: true });
+  for (const [id, c] of Object.entries(custom)) list.push({ id, name: c.name, lat: c.lat || (vwFind(c.name) || [])[1] || '', own: true });
   const ids = new Set(list.map(s => s.id));
-  for (const [id, p] of Object.entries(photos)) if (!ids.has(id)) list.push({ id, name: p.name || id, lat: '', own: true });
+  for (const [id, p] of Object.entries(photos)) if (!ids.has(id)) list.push({ id, name: p.name || id, lat: (vwFind(p.name) || [])[1] || '', own: true });
   return list.sort((a, b) => a.name.localeCompare(b.name, 'de'));
 }
-const GROUPS = ["Enten, Gänse & Schwäne", "Hühnervögel", "Nachtschwalben & Segler", "Kuckucke", "Tauben", "Rallen & Kraniche", "Lappentaucher & Seetaucher", "Watvögel", "Möwen & Seeschwalben", "Störche, Kormorane & Reiher", "Greifvögel", "Eulen", "Wiedehopf, Eisvogel & Bienenfresser", "Spechte", "Falken", "Pirol & Würger", "Rabenvögel", "Meisen", "Lerchen", "Schwalben", "Laubsänger, Rohrsänger & Grasmücken", "Goldhähnchen & Zaunkönig", "Kleiber, Mauerläufer & Baumläufer", "Stare", "Drosseln", "Schnäpper, Rotschwänze & Schmätzer", "Wasseramsel", "Sperlinge", "Braunellen", "Stelzen & Pieper", "Finken", "Ammern"], GENUS = {"Mareca":0,"Anas":0,"Netta":0,"Aythya":0,"Mergus":0,"Anser":0,"Cygnus":0,"Spatula":0,"Bucephala":0,"Mergellus":0,"Tadorna":0,"Clangula":0,"Melanitta":0,"Somateria":0,"Tetrastes":1,"Lagopus":1,"Tetrao":1,"Lyrurus":1,"Coturnix":1,"Alectoris":1,"Perdix":1,"Phasianus":1,"Caprimulgus":2,"Tachymarptis":2,"Apus":2,"Cuculus":3,"Columba":4,"Streptopelia":4,"Rallus":5,"Crex":5,"Porzana":5,"Gallinula":5,"Fulica":5,"Zapornia":5,"Grus":5,"Tachybaptus":6,"Podiceps":6,"Gavia":6,"Vanellus":7,"Charadrius":7,"Scolopax":7,"Actitis":7,"Gallinago":7,"Lymnocryptes":7,"Numenius":7,"Calidris":7,"Tringa":7,"Pluvialis":7,"Limosa":7,"Philomachus":7,"Chroicocephalus":8,"Larus":8,"Sterna":8,"Ichthyaetus":8,"Hydrocoloeus":8,"Chlidonias":8,"Ciconia":9,"Phalacrocorax":9,"Microcarbo":9,"Botaurus":9,"Ixobrychus":9,"Ardea":9,"Egretta":9,"Nycticorax":9,"Pernis":10,"Gypaetus":10,"Circaetus":10,"Aquila":10,"Accipiter":10,"Astur":10,"Milvus":10,"Buteo":10,"Circus":10,"Pandion":10,"Haliaeetus":10,"Hieraaetus":10,"Tyto":11,"Aegolius":11,"Glaucidium":11,"Athene":11,"Otus":11,"Asio":11,"Bubo":11,"Strix":11,"Upupa":12,"Alcedo":12,"Merops":12,"Coracias":12,"Jynx":13,"Picoides":13,"Dendrocoptes":13,"Dryobates":13,"Dendrocopos":13,"Dryocopus":13,"Picus":13,"Falco":14,"Oriolus":15,"Lanius":15,"Garrulus":16,"Pica":16,"Nucifraga":16,"Pyrrhocorax":16,"Coloeus":16,"Corvus":16,"Periparus":17,"Lophophanes":17,"Poecile":17,"Cyanistes":17,"Parus":17,"Panurus":17,"Aegithalos":17,"Remiz":17,"Lullula":18,"Alauda":18,"Galerida":18,"Eremophila":18,"Riparia":19,"Ptyonoprogne":19,"Hirundo":19,"Delichon":19,"Phylloscopus":20,"Acrocephalus":20,"Hippolais":20,"Locustella":20,"Sylvia":20,"Curruca":20,"Cettia":20,"Cisticola":20,"Regulus":21,"Troglodytes":21,"Nannus":21,"Sitta":22,"Tichodroma":22,"Certhia":22,"Sturnus":23,"Turdus":24,"Muscicapa":25,"Erithacus":25,"Luscinia":25,"Ficedula":25,"Phoenicurus":25,"Monticola":25,"Saxicola":25,"Oenanthe":25,"Cinclus":26,"Montifringilla":27,"Passer":27,"Prunella":28,"Motacilla":29,"Anthus":29,"Fringilla":30,"Coccothraustes":30,"Pyrrhula":30,"Carpodacus":30,"Chloris":30,"Linaria":30,"Acanthis":30,"Loxia":30,"Carduelis":30,"Serinus":30,"Spinus":30,"Emberiza":31,"Schoeniclus":31,"Calcarius":31,"Plectrophenax":31};
-const groupOf = s => { const g = GENUS[(s.lat || '').split(/\s+/)[0]]; return g == null ? GROUPS.length : g };
+const GROUPS = ["Enten, Gänse & Schwäne", "Hühnervögel", "Nachtschwalben & Segler", "Kuckucke", "Tauben", "Rallen, Kraniche & Trappen", "Lappentaucher & Seetaucher", "Watvögel", "Möwen, Seeschwalben & Seevögel", "Störche, Reiher & Verwandte", "Greifvögel", "Eulen", "Wiedehopf, Eisvogel & Bienenfresser", "Spechte", "Falken", "Pirol & Würger", "Rabenvögel", "Meisen", "Lerchen", "Schwalben", "Laubsänger, Rohrsänger & Grasmücken", "Goldhähnchen & Zaunkönig", "Kleiber, Mauerläufer & Baumläufer", "Stare & Seidenschwanz", "Drosseln", "Schnäpper, Rotschwänze & Schmätzer", "Wasseramsel", "Sperlinge", "Braunellen", "Stelzen & Pieper", "Finken", "Ammern"], GENUS = {"Mareca":0,"Anas":0,"Netta":0,"Aythya":0,"Mergus":0,"Anser":0,"Cygnus":0,"Spatula":0,"Bucephala":0,"Mergellus":0,"Tadorna":0,"Clangula":0,"Melanitta":0,"Somateria":0,"Tetrastes":1,"Lagopus":1,"Tetrao":1,"Lyrurus":1,"Coturnix":1,"Alectoris":1,"Perdix":1,"Phasianus":1,"Caprimulgus":2,"Tachymarptis":2,"Apus":2,"Cuculus":3,"Columba":4,"Streptopelia":4,"Rallus":5,"Crex":5,"Porzana":5,"Gallinula":5,"Fulica":5,"Zapornia":5,"Grus":5,"Tachybaptus":6,"Podiceps":6,"Gavia":6,"Vanellus":7,"Charadrius":7,"Scolopax":7,"Actitis":7,"Gallinago":7,"Lymnocryptes":7,"Numenius":7,"Calidris":7,"Tringa":7,"Pluvialis":7,"Limosa":7,"Philomachus":7,"Chroicocephalus":8,"Larus":8,"Sterna":8,"Ichthyaetus":8,"Hydrocoloeus":8,"Chlidonias":8,"Ciconia":9,"Phalacrocorax":9,"Microcarbo":9,"Botaurus":9,"Ixobrychus":9,"Ardea":9,"Egretta":9,"Nycticorax":9,"Pernis":10,"Gypaetus":10,"Circaetus":10,"Aquila":10,"Accipiter":10,"Astur":10,"Milvus":10,"Buteo":10,"Circus":10,"Pandion":10,"Haliaeetus":10,"Hieraaetus":10,"Tyto":11,"Aegolius":11,"Glaucidium":11,"Athene":11,"Otus":11,"Asio":11,"Bubo":11,"Strix":11,"Upupa":12,"Alcedo":12,"Merops":12,"Coracias":12,"Jynx":13,"Picoides":13,"Dendrocoptes":13,"Dryobates":13,"Dendrocopos":13,"Dryocopus":13,"Picus":13,"Falco":14,"Oriolus":15,"Lanius":15,"Garrulus":16,"Pica":16,"Nucifraga":16,"Pyrrhocorax":16,"Coloeus":16,"Corvus":16,"Periparus":17,"Lophophanes":17,"Poecile":17,"Cyanistes":17,"Parus":17,"Panurus":17,"Aegithalos":17,"Remiz":17,"Lullula":18,"Alauda":18,"Galerida":18,"Eremophila":18,"Riparia":19,"Ptyonoprogne":19,"Hirundo":19,"Delichon":19,"Phylloscopus":20,"Acrocephalus":20,"Hippolais":20,"Locustella":20,"Sylvia":20,"Curruca":20,"Cettia":20,"Cisticola":20,"Regulus":21,"Troglodytes":21,"Nannus":21,"Sitta":22,"Tichodroma":22,"Certhia":22,"Sturnus":23,"Turdus":24,"Muscicapa":25,"Erithacus":25,"Luscinia":25,"Ficedula":25,"Phoenicurus":25,"Monticola":25,"Saxicola":25,"Oenanthe":25,"Cinclus":26,"Montifringilla":27,"Passer":27,"Prunella":28,"Motacilla":29,"Anthus":29,"Fringilla":30,"Coccothraustes":30,"Pyrrhula":30,"Carpodacus":30,"Chloris":30,"Linaria":30,"Acanthis":30,"Loxia":30,"Carduelis":30,"Serinus":30,"Spinus":30,"Emberiza":31,"Schoeniclus":31,"Calcarius":31,"Plectrophenax":31};
+const groupOf = s => { const g = GENUS[(s.lat || '').split(/\s+/)[0]]; if (g != null) return g; const v = vwFind(s.name) || vwByLat(s.lat); return v ? VWFAM[v[2]] : GROUPS.length };
 let vset = { sort: 'abc', cols: 'auto' };
 try { const v = JSON.parse(localStorage.getItem('fView') || 'null'); if (v) vset = { sort: v.sort === 'grp' ? 'grp' : 'abc', cols: ['auto', '2', '3', '4', '5', '6'].includes(String(v.cols)) ? String(v.cols) : 'auto' } } catch (e) {}
 function render() {
@@ -100,8 +108,8 @@ function render() {
 function openSp(id) {
   const s = species().find(x => x.id === id); if (!s) return; cur = s;
   const c = coverOf(photos[id]); sel = c ? c.id : null;
-  $('#dName').textContent = s.name; $('#dLat').textContent = s.lat;
-  $('#busy').textContent = ''; fillDetail(); $('#ov').classList.add('on'); if (upRun) upUI(upJob, upPct);
+  $('#dName').textContent = s.name; $('#dLat').textContent = s.lat; $('#dEdit').hidden = !s.own; $('#eF').hidden = true; $('#dHead').hidden = false;
+  $('#busy').textContent = ''; fillDetail(); $('#ov').classList.add('on'); showUpErr(id); if (upRun) upUI(upJob, upPct);
 }
 function fillDetail() {
   if (!cur) return; const p = photos[cur.id];
@@ -126,7 +134,11 @@ function showBig(it) {
   const box = $('#dBig'), tok = ++bigTok;
   if (!it) { box.innerHTML = BIRD; return }
   const lo = safeUrl(it.thumbUrl), hi = mid(it);
-  box.innerHTML = `<img class="lo" alt="Foto: ${esc(cur.name)}" src="${esc(lo || hi)}"><span class="hiwait" aria-hidden="true"></span>`;
+  const pp = photos[cur.id], n = pp ? pp.items.length : 0, k = pp ? pp.items.findIndex(x => x.id === it.id) : 0;
+  const nav = n > 1 ? `<button class="nav prev" data-nav="-1" aria-label="Vorheriges Foto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button><button class="nav next" data-nav="1" aria-label="Nächstes Foto"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></button><span class="pcount">${k + 1} / ${n}</span>` : '';
+  box.innerHTML = `<img class="lo" draggable="false" alt="Foto: ${esc(cur.name)}" src="${esc(lo || hi)}"><span class="hiwait" aria-hidden="true"></span>${nav}`;
+  if (slideDir) { const im = box.querySelector('img'); im.style.transition = 'none'; im.style.transform = `translateX(${slideDir > 0 ? 40 : -40}%)`; im.style.opacity = '0';
+    requestAnimationFrame(() => requestAnimationFrame(() => { im.style.transition = 'transform .2s ease-out, opacity .2s, filter .35s'; im.style.transform = ''; im.style.opacity = '' })); slideDir = 0 }
   if (!lo || lo === hi) { box.querySelector('img').classList.remove('lo'); box.querySelector('.hiwait').remove(); return }
   preload(hi).then(ok => { if (tok !== bigTok) return; const img = box.querySelector('img'), w = box.querySelector('.hiwait'); if (w) w.remove(); if (!ok || !img) return; img.src = hi; img.classList.remove('lo');
     const p = cur && photos[cur.id]; if (!p) return; const k = p.items.findIndex(x => x.id === it.id);
@@ -136,15 +148,46 @@ function stepPhoto(d) {
   if (!cur || !photos[cur.id]) return; const it = photos[cur.id].items; if (it.length < 2) return;
   const i = it.findIndex(x => x.id === sel); sel = it[(i + d + it.length) % it.length].id; fillDetail();
 }
-// Wischen nach links/rechts im grossen Foto
-{ let x0 = null, y0 = 0, t0 = 0;
-  const big = $('#dBig');
-  big.addEventListener('touchstart', e => { if (e.touches.length !== 1) { x0 = null; return } x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now() }, { passive: true });
-  big.addEventListener('touchmove', e => { if (x0 == null) return; const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0; if (Math.abs(dx) > Math.abs(dy)) { const img = big.querySelector('img'); if (img) img.style.transform = `translateX(${dx * .6}px)` } }, { passive: true });
-  big.addEventListener('touchend', e => { if (x0 == null) return; const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, img = big.querySelector('img'); x0 = null;
-    if (img) img.style.transform = '';
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.3 && Date.now() - t0 < 800) stepPhoto(dx < 0 ? 1 : -1) });
-  big.addEventListener('touchcancel', () => { x0 = null; const img = big.querySelector('img'); if (img) img.style.transform = '' });
+// Blättern: Wischen (Finger, Maus), Trackpad seitwärts, Pfeile im Bild, Pfeiltasten
+let slideDir = 0;
+function navPhoto(d) {
+  if (!cur || !photos[cur.id] || photos[cur.id].items.length < 2) return;
+  const img = $('#dBig img');
+  if (img) { img.style.transition = 'transform .18s ease-in, opacity .18s'; img.style.transform = `translateX(${d > 0 ? -40 : 40}%)`; img.style.opacity = '0' }
+  slideDir = d; setTimeout(() => stepPhoto(d), img ? 170 : 0);
+}
+{
+  const big = $('#dBig'); let st0 = null;
+  const imgEl = () => big.querySelector('img');
+  const reset = () => { const i = imgEl(); if (i) { i.style.transition = 'transform .2s ease-out'; i.style.transform = '' } };
+  big.addEventListener('pointerdown', e => {
+    if (e.button > 0 || e.target.closest('button,a')) return;
+    st0 = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId, h: null };
+  });
+  big.addEventListener('pointermove', e => {
+    if (!st0 || e.pointerId !== st0.id) return; const dx = e.clientX - st0.x, dy = e.clientY - st0.y;
+    if (st0.h == null && Math.hypot(dx, dy) > 8) { st0.h = Math.abs(dx) > Math.abs(dy); if (st0.h) try { big.setPointerCapture(e.pointerId) } catch (er) {} }
+    if (st0.h) { const i = imgEl(); if (i) { i.style.transition = 'none'; i.style.transform = `translateX(${dx}px)` } }
+  });
+  const end = e => {
+    if (!st0 || e.pointerId !== st0.id) return; const dx = e.clientX - st0.x, dt = Date.now() - st0.t, h = st0.h; st0 = null;
+    if (h && (Math.abs(dx) > Math.min(90, big.clientWidth * .18) || (Math.abs(dx) > 30 && dt < 250))) navPhoto(dx < 0 ? 1 : -1); else reset();
+  };
+  big.addEventListener('pointerup', end);
+  big.addEventListener('pointercancel', () => { st0 = null; reset() });
+  // iOS: seitliches Wischen nicht als Scrollen behandeln
+  let tx = 0, ty = 0;
+  big.addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY }, { passive: true });
+  big.addEventListener('touchmove', e => { const dx = e.touches[0].clientX - tx, dy = e.touches[0].clientY - ty; if (Math.abs(dx) > Math.abs(dy) && e.cancelable) e.preventDefault() }, { passive: false });
+  // Trackpad: Zwei-Finger-Wischen seitwärts
+  let acc = 0, lock = 0;
+  big.addEventListener('wheel', e => {
+    if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault();
+    if (Date.now() < lock) return; acc += e.deltaX;
+    if (Math.abs(acc) > 60) { navPhoto(acc > 0 ? 1 : -1); acc = 0; lock = Date.now() + 600 }
+  }, { passive: false });
+  big.addEventListener('dragstart', e => e.preventDefault());
+  big.addEventListener('click', e => { const b = e.target.closest('[data-nav]'); if (b) { e.stopPropagation(); navPhoto(+b.dataset.nav) } });
 }
 function closeAll() { $('#ov').classList.remove('on'); $('#ov2').classList.remove('on'); cur = null; sel = null; pend = null; bigTok++ }
 
@@ -181,13 +224,13 @@ async function exifInfo(f) {
 }
 let pend = null; // Angaben aus einer eigenen Sichtung für das nächste Hochladen
 // Hochladen mit Wächter: Bleibt der Fortschritt 45 s stehen, wird neu gestartet (max. 3 Versuche)
-const liveTasks = new Set();
+const liveTasks = new Map(); // Upload → Zeitpunkt des letzten Fortschritts
 function putOnce(path, blob, onP) {
   return new Promise((res, rej) => {
     const t = uploadBytesResumable(sref(st, path), blob, { contentType: blob.type || 'image/jpeg', cacheControl: 'public,max-age=31536000' });
-    let last = Date.now(), done = false; liveTasks.add(t);
-    const wd = setInterval(() => { if (!done && document.visibilityState === 'visible' && Date.now() - last > 45000) { done = true; clearInterval(wd); liveTasks.delete(t); try { t.cancel() } catch (e) {} rej(Object.assign(new Error('Verbindung unterbrochen'), { stalled: true })) } }, 5000);
-    t.on('state_changed', x => { last = Date.now(); onP && onP(x.totalBytes ? x.bytesTransferred / x.totalBytes : 0) },
+    let done = false; const live = { last: Date.now() }; liveTasks.set(t, live);
+    const wd = setInterval(() => { if (!done && document.visibilityState === 'visible' && Date.now() - live.last > 45000) { done = true; clearInterval(wd); liveTasks.delete(t); try { t.cancel() } catch (e) {} rej(Object.assign(new Error('Verbindung unterbrochen'), { stalled: true })) } }, 5000);
+    t.on('state_changed', x => { live.last = Date.now(); onP && onP(x.totalBytes ? x.bytesTransferred / x.totalBytes : 0) },
       e => { if (done) return; done = true; clearInterval(wd); liveTasks.delete(t); rej(e) },
       async () => { if (done) return; clearInterval(wd); liveTasks.delete(t);
         try { const u = await withTimeout(getDownloadURL(t.snapshot.ref), 30000); done = true; res(u) } catch (e) { done = true; rej(Object.assign(e, { stalled: true })) } });
@@ -202,9 +245,23 @@ async function put(path, blob, onP) {
   }
 }
 // Zurück in der App: hängende Uploads sofort weiterlaufen lassen
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') for (const t of liveTasks) { try { t.resume() } catch (e) {} } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') for (const [t, live] of liveTasks) { live.last = Date.now(); try { t.resume() } catch (e) {} } });
 const savePh = (id, p) => p && p.items.length ? setDoc(doc(fs, `users/${uid}/photos/${id}`), { name: p.name, cover: p.cover, items: p.items }) : deleteDoc(doc(fs, `users/${uid}/photos/${id}`));
 
+// Verständliche Fehlermeldungen beim Hochladen
+function upErrText(e, f) {
+  const c = (e && e.code) || '', m = (e && e.message) || '';
+  if (f && f.size >= 40 * 1048576) return `Datei zu gross (${Math.round(f.size / 1048576)} MB, erlaubt sind 40 MB)`;
+  if (/unauthorized/.test(c)) return f && f.type && !/^image\//.test(f.type) ? 'kein Bildformat' : 'keine Berechtigung – bitte ab- und wieder anmelden';
+  if (/unauthenticated/.test(c)) return 'nicht angemeldet – bitte neu anmelden';
+  if (/quota/.test(c)) return 'Speicherplatz bei Firebase voll';
+  if (/retry-limit|canceled/.test(c) || /unterbrochen|Zeitüberschreitung|network|Failed to fetch/i.test(m)) return 'Verbindung unterbrochen – bitte im WLAN oder mit besserem Empfang nochmals versuchen';
+  if (/Bildformat/.test(m)) return 'Bildformat wird nicht unterstützt';
+  return c || m || 'unbekannter Fehler';
+}
+const upErrBy = {}; // Fehler pro Art, damit sie beim Öffnen der Art sichtbar sind
+function showUpErr(id) { const l = upErrBy[id]; if (!l || !l.length) return;
+  $('#busy').innerHTML = `<span class="errtxt">Nicht hochgeladen:</span> ${l.map(x => esc(x)).join(' · ')}`; }
 // Hochladen im Hintergrund: Warteschlange, die App bleibt bedienbar
 const upQ = []; let upRun = false, upDone = 0, upTotal = 0, upErr = [], upJob = null, upPct = 0;
 function upUI(job, pct) {
@@ -221,6 +278,7 @@ function upload(files) {
   if (!cur || !files.length) return;
   if (!online()) { $('#busy').textContent = 'Fotos hochladen braucht Internet. Versuche es wieder, wenn du Netz hast.'; return }
   const s = cur, pd = pend && pend.sp === s.id ? pend : null; pend = null;
+  delete upErrBy[s.id];
   for (const f of files) upQ.push({ s, f, pd });
   upTotal += files.length; upUI(null, 0);
   if (!upRun) runUploads();
@@ -230,6 +288,7 @@ async function runUploads() {
   while (upQ.length) {
     const job = upQ.shift(), { s, f, pd } = job; upUI(job, 0);
     try {
+      if (f.size >= 40 * 1048576) throw new Error('zu gross');
       const ex = await exifInfo(f); let w = 0, h = 0, tb = null, md = null;
       const date = pd && pd.date ? pd.date : ex.date, gps = ex.lat != null ? ex.lat.toFixed(5) + ', ' + ex.lon.toFixed(5) : '';
       const place = pd ? [pd.ort, pd.co || gps].filter(Boolean).join(' · ') : gps;
@@ -245,14 +304,14 @@ async function runUploads() {
       photos[s.id] = p; bg(savePh(s.id, p)); okNames.push(s.name);
       if (cur && cur.id === s.id) { sel = id; fillDetail() } render();
       if (tb) preloaded.set(thumbUrl, Promise.resolve(true));
-    } catch (e) { upErr.push(f.name + ': ' + (e && (e.code || e.message) || 'Fehler')) }
+    } catch (e) { const t = `${f.name || 'Foto'}: ${upErrText(e, f)}`; upErr.push({ sp: s, t }); (upErrBy[s.id] = upErrBy[s.id] || []).push(t) }
     upDone++;
   }
   upRun = false; upUI(null, 0);
   const n = okNames.length, names = [...new Set(okNames)];
   if (n) toast(`${n === 1 ? 'Foto' : n + ' Fotos'} erfolgreich hochgeladen – ${names.slice(0, 3).join(', ')}${names.length > 3 ? ' …' : ''}`, 4000);
-  if (upErr.length) { toast(`${upErr.length} Foto${upErr.length === 1 ? '' : 's'} nicht hochgeladen. Details in der Art.`, 5000) }
-  if (cur) $('#busy').textContent = (n ? `${n === 1 ? '1 Foto' : n + ' Fotos'} gespeichert.` : '') + (upErr.length ? ' Fehler: ' + upErr.join(' · ') : '');
+  if (upErr.length) { const e0 = upErr[0]; toastErr(`${upErr.length === 1 ? '1 Foto' : upErr.length + ' Fotos'} nicht hochgeladen (${e0.sp.name}): ${e0.t.replace(/^.*?: /, '')}`) }
+  if (cur) { $('#busy').textContent = n ? `${n === 1 ? '1 Foto' : n + ' Fotos'} gespeichert.` : ''; showUpErr(cur.id) }
   upDone = 0; upTotal = 0; upErr = [];
 }
 window.addEventListener('beforeunload', e => { if (upRun) { e.preventDefault(); e.returnValue = '' } });
@@ -286,8 +345,32 @@ async function delSpecies() {
   try { await deleteDoc(doc(fs, `users/${uid}/species/${id}`)); if (p) { await savePh(id, null); for (const it of p.items) await removeFiles(it) }
     delete custom[id]; delete photos[id]; closeAll(); render() } catch (e) { $('#busy').textContent = 'Löschen fehlgeschlagen.' }
 }
+// Eigene Arten mit der Vogelwarte-Liste ergänzen (wissenschaftlicher Name, Schreibweise)
+function fixCustom() {
+  for (const [id, c] of Object.entries(custom)) { const v = vwFind(c.name); if (!v) continue;
+    if (c.lat !== v[1] || c.name !== v[0]) { custom[id] = { name: v[0], lat: v[1] }; bg(setDoc(doc(fs, `users/${uid}/species/${id}`), custom[id])) } }
+}
+// Art in die Fotoliste aufnehmen, falls sie dort noch fehlt (z. B. aus «Meine Sichtungen»)
+function ensureSpecies(name) {
+  name = String(name || '').trim(); if (!name || spByName(name)) return null;
+  const v = vwFind(name), o = ORN && ORN.sp.find(z => z.n === name), nm = v ? v[0] : name, lat = v ? v[1] : o ? o.l || '' : '';
+  const id = slug(nm); if (species().some(s => s.id === id)) return null;
+  custom[id] = { name: nm, lat }; bg(setDoc(doc(fs, `users/${uid}/species/${id}`), { name: nm, lat })); render(); return nm;
+}
+// Vorschlagsliste für ein Eingabefeld
+function attachSug(inp, box, list, pick) {
+  const show = () => { const n = vwNorm(inp.value); if (!n) { box.hidden = true; return }
+    const all = [...new Set(list())], a = all.filter(x => vwNorm(x).startsWith(n)), b = all.filter(x => !vwNorm(x).startsWith(n) && vwNorm(x).includes(n));
+    const l = a.sort((x, y) => x.localeCompare(y, 'de')).concat(b.sort((x, y) => x.localeCompare(y, 'de'))).slice(0, 8);
+    if (!l.length || (l.length === 1 && vwNorm(l[0]) === n)) { box.hidden = true; box.innerHTML = ''; return }
+    box.innerHTML = l.map(x => { const v = vwFind(x); return `<button type="button" data-n="${esc(x)}">${esc(x)}${v ? `<em>${esc(v[1])}</em>` : ''}</button>` }).join(''); box.hidden = false };
+  inp.addEventListener('input', show); inp.addEventListener('focus', show);
+  inp.addEventListener('blur', () => setTimeout(() => { box.hidden = true }, 200));
+  box.addEventListener('pointerdown', e => e.preventDefault());
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; inp.value = b.dataset.n; box.hidden = true; pick && pick(b.dataset.n) });
+}
 async function addSpecies(ev) {
-  ev.preventDefault(); const name = $('#aName').value.trim(), lat = $('#aLat').value.trim(); if (!name) return;
+  ev.preventDefault(); const v0 = vwFind($('#aName').value), name = v0 ? v0[0] : $('#aName').value.trim(), lat = $('#aLat').value.trim() || (v0 ? v0[1] : ''); if (!name) return;
   const id = slug(name); if (species().some(s => s.id === id)) { $('#aName').setCustomValidity('Diese Art ist schon in der Liste'); $('#aName').reportValidity(); return }
   try { await setDoc(doc(fs, `users/${uid}/species/${id}`), { name, lat }); custom[id] = { name, lat }; $('#addF').reset(); closeAll(); render(); openSp(id) }
   catch (e) { $('#aName').setCustomValidity('Speichern fehlgeschlagen'); $('#aName').reportValidity() }
@@ -339,7 +422,9 @@ $('#sF').addEventListener('submit', async e => { e.preventDefault();
   if (!s.art) return; if (!s.ort && !parseCo(s.coord)) { $('#sBusy').textContent = 'Bitte Ort oder Koordinaten angeben.'; return }
   const id = newId();
   bg(setDoc(doc(fs, `users/${uid}/sightings/${id}`), s)); sights[id] = s; $('#sF').reset(); $('#sDate').value = today(); $('#sCoH').textContent = ''; $('#sSug').hidden = true;
-  $('#sBusy').textContent = online() ? 'Gespeichert.' : 'Auf dem Gerät gespeichert – wird übertragen, sobald du wieder Netz hast.'; renderSights(); drawOwn() });
+  const added = ensureSpecies(s.art);
+  $('#sBusy').textContent = (online() ? 'Gespeichert.' : 'Auf dem Gerät gespeichert – wird übertragen, sobald du wieder Netz hast.') + (added ? ` «${added}» ist neu in deiner Fotoliste.` : ''); renderSights(); drawOwn();
+  if (added) toast(`«${added}» wurde zur Fotoliste hinzugefügt`, 3500) });
 async function copyBtn(b) { const u = b.dataset.copy, inp = b.closest('.si') && b.closest('.si').querySelector('.cp');
   try { await navigator.clipboard.writeText(u); b.textContent = 'Kopiert'; setTimeout(() => b.textContent = 'Link kopieren', 1800) }
   catch (er) { if (inp) { inp.hidden = false; inp.value = u; inp.focus(); inp.select(); b.textContent = 'Link markiert – jetzt kopieren' } } }
@@ -349,7 +434,7 @@ $('#sList').addEventListener('click', async e => { const b = e.target.closest('b
   else if (b.dataset.addph) { const x = sights[b.dataset.addph]; if (!x) return;
     if (!online()) { toast('Fotos hochladen braucht Internet'); return }
     let sp = spByName(x.art);
-    if (!sp) { const id = slug(x.art), o = ORN && ORN.sp.find(z => z.n === x.art), lat = o ? o.l : ''; custom[id] = { name: x.art, lat }; bg(setDoc(doc(fs, `users/${uid}/species/${id}`), { name: x.art, lat })); render(); sp = spByName(x.art) }
+    if (!sp) { ensureSpecies(x.art); sp = spByName(x.art) || spByName((vwFind(x.art) || [])[0] || '') }
     if (!sp) return;
     const c = parseCo(x.coord);
     pend = { sp: sp.id, date: x.date, ort: x.ort, co: c ? c[0].toFixed(5) + ', ' + c[1].toFixed(5) : '', note: x.note };
@@ -498,20 +583,9 @@ try { ownOn = localStorage.getItem('ownOn') !== '0' } catch (e) {}
 $('#ownTg').addEventListener('click', () => { ownOn = !ownOn; try { localStorage.setItem('ownOn', ownOn ? '1' : '0') } catch (e) {} drawOwn() });
 
 /* Vorschläge für das Feld «Art» (funktioniert auch auf dem iPhone) */
-function sugList(q) {
-  const n = q.trim().toLowerCase(); if (!n) return [];
-  const names = [...new Set(species().map(s => s.name).concat(ORN ? ORN.sp.filter(x => x.r <= 5).map(x => x.n) : []))].filter(x => !/unbest|sp\.|Hybrid/i.test(x));
-  const a = names.filter(x => x.toLowerCase().startsWith(n)), b = names.filter(x => !x.toLowerCase().startsWith(n) && x.toLowerCase().includes(n));
-  return a.sort((x, y) => x.localeCompare(y, 'de')).concat(b.sort((x, y) => x.localeCompare(y, 'de'))).slice(0, 8);
-}
-function showSug() { const l = sugList($('#sArt').value), box = $('#sSug');
-  if (!l.length || (l.length === 1 && l[0].toLowerCase() === $('#sArt').value.trim().toLowerCase())) { box.hidden = true; box.innerHTML = ''; return }
-  box.innerHTML = l.map(x => `<button type="button" data-n="${esc(x)}">${esc(x)}</button>`).join(''); box.hidden = false }
-$('#sArt').addEventListener('input', showSug);
-$('#sArt').addEventListener('focus', showSug);
-$('#sArt').addEventListener('blur', () => setTimeout(() => { $('#sSug').hidden = true }, 200));
-$('#sSug').addEventListener('pointerdown', e => e.preventDefault());
-$('#sSug').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; $('#sArt').value = b.dataset.n; $('#sSug').hidden = true; $('#sDate').focus() });
+attachSug($('#sArt'), $('#sSug'), () => species().map(s => s.name).concat(VWSUG, ORN ? ORN.sp.filter(x => x.r <= 5).map(x => x.n) : []).filter(x => !/unbest|sp\.|Hybrid/i.test(x)), () => $('#sDate').focus());
+attachSug($('#aName'), $('#aSug'), () => VWSUG.filter(n => !spByName(n)), n => { const v = vwFind(n); if (v) $('#aLat').value = v[1] });
+$('#aName').addEventListener('input', () => { $('#aName').setCustomValidity(''); const v = vwFind($('#aName').value); if (v) $('#aLat').value = v[1] });
 
 function setMode(m) { oMode = m; document.querySelectorAll('#oMode button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === m));
   $('#oList').hidden = m === 'map'; $('#oMap').hidden = m !== 'map';
@@ -705,7 +779,7 @@ $('#addF').addEventListener('submit', addSpecies);
 ['#ov', '#ov2'].forEach(s => $(s).addEventListener('click', e => { if (e.target === e.currentTarget) closeAll() }));
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll();
   if ($('#ov').classList.contains('on') && cur && photos[cur.id] && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) {
-    stepPhoto(e.key === 'ArrowRight' ? 1 : -1) } });
+    navPhoto(e.key === 'ArrowRight' ? 1 : -1) } });
 $('#sDate').value = today();
 try { if (localStorage.getItem('oMode') === 'map') oMode = 'map' } catch (e) {}
 
@@ -838,3 +912,17 @@ $('#viewBtn').addEventListener('click', () => { const p = $('#viewPanel'), show 
 document.querySelectorAll('#vSort button').forEach(b => b.addEventListener('click', () => { vset.sort = b.dataset.v; saveView() }));
 document.querySelectorAll('#vCols button').forEach(b => b.addEventListener('click', () => { vset.cols = b.dataset.v; saveView() }));
 fillView();
+
+/* ---------- Eigene Art umbenennen ---------- */
+$('#dEdit').addEventListener('click', () => { if (!cur) return; $('#eName').value = cur.name; $('#eLat').value = cur.lat || ''; $('#eName').setCustomValidity(''); $('#dHead').hidden = true; $('#eF').hidden = false; $('#eName').focus() });
+$('#eCancel').addEventListener('click', () => { $('#eF').hidden = true; $('#dHead').hidden = false });
+attachSug($('#eName'), $('#eSug'), () => VWSUG.filter(n => !spByName(n) || (cur && vwNorm(n) === vwNorm(cur.name))), n => { const v = vwFind(n); if (v) $('#eLat').value = v[1] });
+$('#eName').addEventListener('input', () => { $('#eName').setCustomValidity(''); const v = vwFind($('#eName').value); if (v) $('#eLat').value = v[1] });
+$('#eF').addEventListener('submit', e => { e.preventDefault(); if (!cur) return;
+  const v = vwFind($('#eName').value), name = v ? v[0] : $('#eName').value.trim(), lat = $('#eLat').value.trim() || (v ? v[1] : '');
+  if (!name) return; const other = species().find(s => s.id !== cur.id && vwNorm(s.name) === vwNorm(name));
+  if (other) { $('#eName').setCustomValidity('Diese Art ist schon in der Liste'); $('#eName').reportValidity(); return }
+  const id = cur.id; custom[id] = { name, lat }; bg(setDoc(doc(fs, `users/${uid}/species/${id}`), { name, lat }));
+  if (photos[id]) { photos[id] = { ...photos[id], name }; bg(savePh(id, photos[id])) }
+  cur = species().find(s => s.id === id) || cur; render(); fillDetail();
+  $('#dName').textContent = cur.name; $('#dLat').textContent = cur.lat; $('#eF').hidden = true; $('#dHead').hidden = false; toast('Art gespeichert') });

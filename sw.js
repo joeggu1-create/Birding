@@ -2,7 +2,7 @@
 // - App-Dateien: Netz zuerst (max. 4 s), sonst aus dem Speicher
 // - Bibliotheken und Schrift (Firebase, Leaflet, Inter): aus dem Speicher, im Hintergrund aktualisiert
 // - swisstopo-Kartenkacheln: einmal geladen, bleiben sie gespeichert (max. 6000 Kacheln)
-const C = 'birding-v19', LIB = 'birding-lib-v1', TILES = 'birding-tiles-v1', THUMBS = 'birding-thumbs-v1', MIDS = 'birding-mids-v1', FULLS = 'birding-full-v1', MAXT = 6000;
+const C = 'birding-v23', LIB = 'birding-lib-v1', TILES = 'birding-tiles-v1', THUMBS = 'birding-thumbs-v1', MIDS = 'birding-mids-v1', FULLS = 'birding-full-v1', MAXT = 6000;
 const SHELL = ['./', 'index.html', 'app.js', 'config.js', 'base.css', 'data/arten.json', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/logo.svg'];
 const LIBS = [
   'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js',
