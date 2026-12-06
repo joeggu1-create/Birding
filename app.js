@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=26";
+import { firebaseConfig } from "./config.js?v=28";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), st = getStorage(fb);
@@ -18,6 +18,7 @@ const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,80) || 'art';
 const str = v => typeof v === 'string' ? v : '';
+const STAR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 2.8l2.8 5.8 6.3.9-4.6 4.4 1.1 6.3L12 17.2l-5.6 3 1.1-6.3L2.9 9.5l6.3-.9z"/></svg>';
 const BIRD = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 40c7-1 11-6 14-12 3-7 10-11 17-9l8-4-2 7c2 10-6 20-18 21l-7 7-1-7c-4 0-8-1-11-3z"/></svg>';
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -29,7 +30,7 @@ const VWN = new Map(VW.map(v => [vwNorm(v[0]), v])), VWL = new Map(VW.map(v => [
 const vwFind = n => VWN.get(vwNorm(n)) || null, vwByLat = l => l ? VWL.get(vwNorm(l)) || null : null;
 const VWSUG = VW.filter(v => !/unbestimmt|\/|\(/.test(v[0])).map(v => v[0]);
 let BASE = [["Schnatterente","Mareca strepera"],["Stockente","Anas platyrhynchos"],["Kolbenente","Netta rufina"],["Tafelente","Aythya ferina"],["Reiherente","Aythya fuligula"],["Gänsesäger","Mergus merganser"],["Graugans","Anser anser"],["Höckerschwan","Cygnus olor"],["Haselhuhn","Tetrastes bonasia"],["Alpenschneehuhn","Lagopus muta"],["Auerhuhn","Tetrao urogallus"],["Birkhuhn","Lyrurus tetrix"],["Wachtel","Coturnix coturnix"],["Steinhuhn","Alectoris graeca"],["Rebhuhn","Perdix perdix"],["Ziegenmelker","Caprimulgus europaeus"],["Alpensegler","Tachymarptis melba"],["Mauersegler","Apus apus"],["Fahlsegler","Apus pallidus"],["Kuckuck","Cuculus canorus"],["Hohltaube","Columba oenas"],["Ringeltaube","Columba palumbus"],["Strassentaube","Columba livia f. domestica"],["Turteltaube","Streptopelia turtur"],["Türkentaube","Streptopelia decaocto"],["Wasserralle","Rallus aquaticus"],["Wachtelkönig","Crex crex"],["Tüpfelsumpfhuhn","Porzana porzana"],["Teichhuhn","Gallinula chloropus"],["Blässhuhn","Fulica atra"],["Kleines Sumpfhuhn","Zapornia parva"],["Zwergtaucher","Tachybaptus ruficollis"],["Haubentaucher","Podiceps cristatus"],["Schwarzhalstaucher","Podiceps nigricollis"],["Kiebitz","Vanellus vanellus"],["Flussregenpfeifer","Charadrius dubius"],["Waldschnepfe","Scolopax rusticola"],["Flussuferläufer","Actitis hypoleucos"],["Lachmöwe","Chroicocephalus ridibundus"],["Mittelmeermöwe","Larus michahellis"],["Flussseeschwalbe","Sterna hirundo"],["Weissstorch","Ciconia ciconia"],["Kormoran","Phalacrocorax carbo"],["Zwergdommel","Botaurus minutus"],["Graureiher","Ardea cinerea"],["Purpurreiher","Ardea purpurea"],["Wespenbussard","Pernis apivorus"],["Bartgeier","Gypaetus barbatus"],["Schlangenadler","Circaetus gallicus"],["Steinadler","Aquila chrysaetos"],["Sperber","Accipiter nisus"],["Habicht","Astur gentilis"],["Rotmilan","Milvus milvus"],["Schwarzmilan","Milvus migrans"],["Mäusebussard","Buteo buteo"],["Schleiereule","Tyto alba"],["Raufusskauz","Aegolius funereus"],["Sperlingskauz","Glaucidium passerinum"],["Steinkauz","Athene noctua"],["Zwergohreule","Otus scops"],["Waldohreule","Asio otus"],["Uhu","Bubo bubo"],["Waldkauz","Strix aluco"],["Wiedehopf","Upupa epops"],["Eisvogel","Alcedo atthis"],["Bienenfresser","Merops apiaster"],["Wendehals","Jynx torquilla"],["Dreizehenspecht","Picoides tridactylus"],["Mittelspecht","Dendrocoptes medius"],["Kleinspecht","Dryobates minor"],["Buntspecht","Dendrocopos major"],["Weissrückenspecht","Dendrocopos leucotos"],["Schwarzspecht","Dryocopus martius"],["Grünspecht","Picus viridis"],["Grauspecht","Picus canus"],["Turmfalke","Falco tinnunculus"],["Baumfalke","Falco subbuteo"],["Wanderfalke","Falco peregrinus"],["Pirol","Oriolus oriolus"],["Neuntöter","Lanius collurio"],["Eichelhäher","Garrulus glandarius"],["Elster","Pica pica"],["Tannenhäher","Nucifraga caryocatactes"],["Alpenkrähe","Pyrrhocorax pyrrhocorax"],["Alpendohle","Pyrrhocorax graculus"],["Dohle","Coloeus monedula"],["Saatkrähe","Corvus frugilegus"],["Rabenkrähe","Corvus corone"],["Nebelkrähe","Corvus cornix"],["Kolkrabe","Corvus corax"],["Tannenmeise","Periparus ater"],["Haubenmeise","Lophophanes cristatus"],["Sumpfmeise","Poecile palustris"],["Mönchsmeise","Poecile montanus"],["Blaumeise","Cyanistes caeruleus"],["Kohlmeise","Parus major"],["Bartmeise","Panurus biarmicus"],["Heidelerche","Lullula arborea"],["Feldlerche","Alauda arvensis"],["Uferschwalbe","Riparia riparia"],["Felsenschwalbe","Ptyonoprogne rupestris"],["Rauchschwalbe","Hirundo rustica"],["Mehlschwalbe","Delichon urbicum"],["Schwanzmeise","Aegithalos caudatus"],["Waldlaubsänger","Phylloscopus sibilatrix"],["Berglaubsänger","Phylloscopus bonelli"],["Fitis","Phylloscopus trochilus"],["Zilpzalp","Phylloscopus collybita"],["Drosselrohrsänger","Acrocephalus arundinaceus"],["Teichrohrsänger","Acrocephalus scirpaceus"],["Sumpfrohrsänger","Acrocephalus palustris"],["Orpheusspötter","Hippolais polyglotta"],["Gelbspötter","Hippolais icterina"],["Rohrschwirl","Locustella luscinioides"],["Feldschwirl","Locustella naevia"],["Mönchsgrasmücke","Sylvia atricapilla"],["Gartengrasmücke","Sylvia borin"],["Klappergrasmücke","Curruca curruca"],["Dorngrasmücke","Curruca communis"],["Sommergoldhähnchen","Regulus ignicapilla"],["Wintergoldhähnchen","Regulus regulus"],["Zaunkönig","Troglodytes troglodytes"],["Kleiber","Sitta europaea"],["Mauerläufer","Tichodroma muraria"],["Waldbaumläufer","Certhia familiaris"],["Gartenbaumläufer","Certhia brachydactyla"],["Star","Sturnus vulgaris"],["Singdrossel","Turdus philomelos"],["Misteldrossel","Turdus viscivorus"],["Amsel","Turdus merula"],["Wacholderdrossel","Turdus pilaris"],["Ringdrossel","Turdus torquatus"],["Grauschnäpper","Muscicapa striata"],["Rotkehlchen","Erithacus rubecula"],["Nachtigall","Luscinia megarhynchos"],["Blaukehlchen","Luscinia svecica"],["Trauerschnäpper","Ficedula hypoleuca"],["Halsbandschnäpper","Ficedula albicollis"],["Hausrotschwanz","Phoenicurus ochruros"],["Gartenrotschwanz","Phoenicurus phoenicurus"],["Steinrötel","Monticola saxatilis"],["Blaumerle","Monticola solitarius"],["Braunkehlchen","Saxicola rubetra"],["Schwarzkehlchen","Saxicola rubicola"],["Steinschmätzer","Oenanthe oenanthe"],["Wasseramsel","Cinclus cinclus"],["Schneesperling","Montifringilla nivalis"],["Feldsperling","Passer montanus"],["Italiensperling","Passer italiae"],["Haussperling","Passer domesticus"],["Alpenbraunelle","Prunella collaris"],["Heckenbraunelle","Prunella modularis"],["Schafstelze","Motacilla flava"],["Gebirgsstelze","Motacilla cinerea"],["Bachstelze","Motacilla alba"],["Brachpieper","Anthus campestris"],["Wiesenpieper","Anthus pratensis"],["Baumpieper","Anthus trivialis"],["Bergpieper","Anthus spinoletta"],["Buchfink","Fringilla coelebs"],["Kernbeisser","Coccothraustes coccothraustes"],["Gimpel","Pyrrhula pyrrhula"],["Karmingimpel","Carpodacus erythrinus"],["Grünfink","Chloris chloris"],["Bluthänfling","Linaria cannabina"],["Birkenzeisig","Acanthis flammea"],["Fichtenkreuzschnabel","Loxia curvirostra"],["Stieglitz","Carduelis carduelis"],["Zitronenzeisig","Carduelis citrinella"],["Girlitz","Serinus serinus"],["Erlenzeisig","Spinus spinus"],["Grauammer","Emberiza calandra"],["Goldammer","Emberiza citrinella"],["Zippammer","Emberiza cia"],["Zaunammer","Emberiza cirlus"],["Rohrammer","Emberiza schoeniclus"],["Bergfink","Fringilla montifringilla"],["Rotdrossel","Turdus iliacus"],["Silberreiher","Ardea alba"],["Krickente","Anas crecca"],["Pfeifente","Mareca penelope"],["Löffelente","Spatula clypeata"],["Schellente","Bucephala clangula"],["Knäkente","Spatula querquedula"],["Spiessente","Anas acuta"],["Bergente","Aythya marila"],["Moorente","Aythya nyroca"],["Zwergsäger","Mergellus albellus"],["Mittelsäger","Mergus serrator"],["Brandgans","Tadorna tadorna"],["Rohrweihe","Circus aeruginosus"],["Kornweihe","Circus cyaneus"],["Fischadler","Pandion haliaetus"],["Raubwürger","Lanius excubitor"],["Kranich","Grus grus"],["Bekassine","Gallinago gallinago"],["Grosser Brachvogel","Numenius arquata"],["Sturmmöwe","Larus canus"],["Schwarzkopfmöwe","Ichthyaetus melanocephalus"],["Alpenstrandläufer","Calidris alpina"]], uid = null, unsubs = [];
-let photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = null, sel = null, busy = false, view = 'fotos';
+let stars = new Set(), photos = {}, custom = {}, sights = {}, filter = 'all', query = '', cur = null, sel = null, busy = false, view = 'fotos';
 let ownOn = true, ownLayer = null, ornNone = false, ORN = null, oShow = 60, oMode = 'list', oRes = [], MAP = null, LAYERS = null, markers = null;
 
 /* ---------- Login ---------- */
@@ -55,6 +56,7 @@ onAuthStateChanged(auth, user => {
   unsubs.push(onSnapshot(collection(fs, base, 'photos'), s => { const o = {}; s.forEach(d => { const n = norm(d.data()); if (n) o[d.id] = n }); photos = o; render(); midInfo(); if (cur && !busy) fillDetail(); if (view === 'sichtungen') { renderOrn(); renderSights() } if (view === 'info') renderInfo() }, e => note('Fotos konnten nicht geladen werden (' + e.code + ').')));
   unsubs.push(onSnapshot(collection(fs, base, 'species'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.name === 'string') o[d.id] = { name: v.name, lat: str(v.lat) } }); custom = o; fixCustom(); render() }));
   unsubs.push(onSnapshot(collection(fs, base, 'sightings'), s => { const o = {}; s.forEach(d => { const v = d.data(); if (v && typeof v.art === 'string') { const l = str(v.link); o[d.id] = { art: v.art, ort: str(v.ort), coord: str(v.coord), date: str(v.date), note: str(v.note), link: /^https:\/\//.test(l) ? l : '', at: +v.at || 0 } } }); sights = o; if (view === 'sichtungen') { renderSights(); drawOwn() } }));
+  unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/stars`), d => { const v = d.data && d.data(); stars = new Set(v && Array.isArray(v.ids) ? v.ids.filter(x => typeof x === 'string').slice(0, 1000) : []); render(); if (cur) starUI() }, e => console.warn(e)));
   unsubs.push(onSnapshot(doc(fs, `users/${uid}/settings/main`), d => { const v = d.data && d.data(); if (v) { S = cleanS(v); try { localStorage.setItem('iSet', JSON.stringify(S)) } catch (e) {} if (view === 'info') renderInfo() } }, () => {}));
   render(); setView(location.hash.slice(1) || S.start); loadOrn();
 });
@@ -118,14 +120,16 @@ function render() {
   $('#pct').textContent = 'Arten fotografiert · ' + (all.length ? Math.round(done / all.length * 100) : 0) + ' % · ' + nPh + ' Fotos';
   $('#barI').style.width = (all.length ? done / all.length * 100 : 0) + '%';
   const q = query.trim().toLowerCase();
-  const base = all.filter(s => filter === 'all' || (filter === 'done') === !!photos[s.id]);
+  const base = all.filter(s => filter === 'all' || (filter === 'star' ? stars.has(s.id) : (filter === 'done') === !!photos[s.id]));
   let vis = base, fuzzy = false;
   if (q) { const sc = new Map(base.map(s => [s.id, fzScore(q, s.name, s.lat)]));
     vis = base.filter(s => sc.get(s.id) === 0);
     if (!vis.length) { vis = base.filter(s => sc.get(s.id) > 0).sort((a, b) => sc.get(a.id) - sc.get(b.id) || fzTie(q, a.name) - fzTie(q, b.name) || a.name.localeCompare(b.name, 'de')); fuzzy = vis.length > 0 } }
+  $('#starBar').hidden = filter !== 'star'; if (filter === 'star') { const n = all.filter(s => stars.has(s.id)).length; $('#starTxt').textContent = n ? `${n} ${n === 1 ? 'Art' : 'Arten'} auf deiner Merkliste` : 'Deine Merkliste ist leer. Tippe bei einer Art auf den Stern, um sie hier zu sammeln.'; $('#starClear').hidden = !n }
   $('#fzNote').hidden = !fuzzy; if (fuzzy) $('#fzNote').textContent = `Keine Art heisst genau «${query.trim()}». Meintest du:`;
   const card = s => { const p = photos[s.id], c = coverOf(p), n = p ? p.items.length : 0;
-    return `<button class="sp${p ? ' done' : ''}" data-id="${esc(s.id)}"><div class="ph">${c ? `<img loading="lazy" alt="" src="${esc(thumb(c))}">` : BIRD}${n > 1 ? `<span class="nb">${n}<i> Fotos</i></span>` : ''}</div><div class="t"><b>${esc(s.name)}</b><em>${esc(s.lat)}</em></div></button>` };
+    const st = stars.has(s.id);
+    return `<button class="sp${p ? ' done' : ''}${st ? ' starred' : ''}" data-id="${esc(s.id)}"><span class="star" data-star="${esc(s.id)}" aria-label="${st ? 'Von der Merkliste entfernen' : 'Auf die Merkliste'}" title="${st ? 'Von der Merkliste entfernen' : 'Auf die Merkliste'}">${STAR}</span><div class="ph">${c ? `<img loading="lazy" alt="" src="${esc(thumb(c))}">` : BIRD}${n > 1 ? `<span class="nb">${n}<i> Fotos</i></span>` : ''}</div><div class="t"><b>${esc(s.name)}</b><em>${esc(s.lat)}</em></div></button>` };
   const g = $('#grid'); g.className = 'grid' + (vset.cols !== 'auto' ? ' c' + vset.cols : '');
   if (vset.sort === 'grp') {
     const by = new Map(); for (const s of vis) { const k = groupOf(s); (by.get(k) || by.set(k, []).get(k)).push(s) }
@@ -138,7 +142,7 @@ function render() {
 function openSp(id) {
   const s = species().find(x => x.id === id); if (!s) return; cur = s;
   const c = coverOf(photos[id]); sel = c ? c.id : null;
-  $('#dName').textContent = s.name; $('#dLat').textContent = s.lat; $('#dEdit').hidden = !s.own; $('#eF').hidden = true; $('#dHead').hidden = false;
+  $('#dName').textContent = s.name; $('#dLat').textContent = s.lat; $('#dEdit').hidden = !s.own; starUI(); $('#eF').hidden = true; $('#dHead').hidden = false;
   $('#busy').textContent = ''; fillDetail(); $('#ov').classList.add('on'); showUpErr(id); if (upRun) upUI(upJob, upPct);
 }
 function fillDetail() {
@@ -277,7 +281,10 @@ const withTimeout = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout
 async function put(path, blob, onP) {
   for (let k = 1; ; k++) {
     try { return await putOnce(path, blob, onP) }
-    catch (e) { const retry = e && (e.stalled || /retry-limit|unknown|network/i.test(e.code || '')) && k < 3 && online();
+    catch (e) {
+      // Abgelaufene Anmeldung: Ausweis frisch holen und nochmals versuchen
+      if (/unauthorized|unauthenticated/.test(e && e.code || '') && k === 1 && auth.currentUser && online()) { try { await auth.currentUser.getIdToken(true); continue } catch (er) {} }
+      const retry = e && (e.stalled || /retry-limit|unknown|network/i.test(e.code || '')) && k < 3 && online();
       if (!retry) throw e; await new Promise(r => setTimeout(r, 2000 * k)) }
   }
 }
@@ -341,7 +348,7 @@ async function runUploads() {
       photos[s.id] = p; bg(savePh(s.id, p)); okNames.push(s.name);
       if (cur && cur.id === s.id) { sel = id; fillDetail() } render();
       if (tb) preloaded.set(thumbUrl, Promise.resolve(true));
-    } catch (e) { const t = `${f.name || 'Foto'}: ${upErrText(e, f)}`; upErr.push({ sp: s, t }); (upErrBy[s.id] = upErrBy[s.id] || []).push(t) }
+    } catch (e) { const t = `${f.name || 'Foto'}: ${upErrText(e, f)} [${f.type || 'ohne Typ'}, ${(f.size / 1048576).toFixed(1)} MB${e && e.code ? ', ' + e.code : ''}]`; upErr.push({ sp: s, t }); (upErrBy[s.id] = upErrBy[s.id] || []).push(t) }
     upDone++;
   }
   upRun = false; upUI(null, 0);
@@ -801,7 +808,7 @@ function setView(v) { view = ['sichtungen', 'info', 'fotos'].includes(v) ? v : '
   if (view === 'sichtungen') { renderSights(); if (oMode === 'map') setMode('map'); else renderOrn() } }
 document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => { location.hash = b.dataset.v; setView(b.dataset.v) }));
 window.addEventListener('hashchange', () => setView(location.hash.slice(1)));
-$('#grid').addEventListener('click', e => { const b = e.target.closest('.sp'); if (b) openSp(b.dataset.id) });
+$('#grid').addEventListener('click', e => { const st = e.target.closest('[data-star]'); if (st) { e.stopPropagation(); toggleStar(st.dataset.star); return } const b = e.target.closest('.sp'); if (b) openSp(b.dataset.id) });
 $('#strip').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (b) { sel = b.dataset.p; fillDetail() } });
 $('#q').addEventListener('input', e => { query = e.target.value; render() });
 document.querySelectorAll('.seg[aria-label=Filter] button').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; document.querySelectorAll('.seg[aria-label=Filter] button').forEach(x => x.setAttribute('aria-pressed', x === b)); render() }));
@@ -1039,3 +1046,13 @@ $('#zClose').addEventListener('click', closeZoom);
   v.addEventListener('touchmove', e => { if (e.cancelable) e.preventDefault() }, { passive: false });
   document.addEventListener('keydown', e => { if (v.hidden) return; if (/^Arrow/.test(e.key)) { e.stopImmediatePropagation(); return } if (e.key === 'Escape') { e.stopImmediatePropagation(); closeZoom() } else if (e.key === '+' || e.key === '=') { const b = v.getBoundingClientRect(); zZoomAt(b.width / 2, b.height / 2, zv.s * 1.4); zApply(true) } else if (e.key === '-') { const b = v.getBoundingClientRect(); zZoomAt(b.width / 2, b.height / 2, zv.s / 1.4); zApply(true) } }, true);
 }
+
+/* ---------- Merkliste (Stern) ---------- */
+function saveStars() { if (uid) bg(setDoc(doc(fs, `users/${uid}/settings/stars`), { ids: [...stars] })) }
+function toggleStar(id) { if (stars.has(id)) stars.delete(id); else stars.add(id); saveStars(); render(); if (cur && cur.id === id) starUI();
+  const sp = species().find(s => s.id === id); if (sp) toast(stars.has(id) ? `${sp.name} auf der Merkliste` : `${sp.name} von der Merkliste entfernt`, 1800) }
+function starUI() { const on = cur && stars.has(cur.id), b = $('#dStar'); b.classList.toggle('on', !!on); b.setAttribute('aria-pressed', !!on); b.title = on ? 'Von der Merkliste entfernen' : 'Auf die Merkliste'; b.setAttribute('aria-label', b.title) }
+$('#dStar').addEventListener('click', () => { if (cur) toggleStar(cur.id) });
+$('#starClear').addEventListener('click', () => { const b = $('#starClear');
+  if (b.dataset.armed !== '1') { b.dataset.armed = '1'; b.textContent = 'Wirklich alle entfernen?'; setTimeout(() => { b.dataset.armed = ''; b.textContent = 'Liste leeren' }, 4000); return }
+  b.dataset.armed = ''; b.textContent = 'Liste leeren'; stars.clear(); saveStars(); render(); toast('Merkliste geleert') });

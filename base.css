@@ -347,3 +347,20 @@ body.zoomon{overflow:hidden}
 @media(hover:hover){.zhint{display:none}}
 .zhint{font-size:13px;max-width:90vw;white-space:normal;text-align:center}
 .fznote{max-width:1240px;margin:4px auto 10px;padding:0 2px;color:var(--mute);font-size:14px;font-weight:600}
+
+/* v28: Merkliste mit Stern */
+.sp .star{position:absolute;top:8px;left:8px;z-index:2;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.35);cursor:pointer}
+.sp .star svg{width:18px;height:18px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round}
+.sp.starred .star{background:rgba(0,0,0,.45)}
+.sp.starred .star svg{fill:#f6c90e;stroke:#f6c90e}
+@media(hover:hover){.sp:not(.starred) .star{opacity:0;transition:opacity .15s}.sp:hover .star,.sp .star:focus{opacity:1}}
+.grid.c3 .sp .star,.grid.c4 .sp .star{top:4px;left:4px;width:26px;height:26px}.grid.c3 .sp .star svg,.grid.c4 .sp .star svg{width:14px;height:14px}
+.seg .segstar{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;flex:none}
+.seg button[data-f=star]{gap:5px}
+.seg button[data-f=star][aria-pressed=true] .segstar{fill:#f6c90e;stroke:#f6c90e}
+@media(max-width:600px){.seg .segtxt{display:none}.tin .seg[aria-label=Filter] button[data-f=star]{flex:0 0 52px}}
+.starbar{max-width:1240px;margin:4px auto 10px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--mute);font-size:14px;font-weight:600;padding:0 2px}
+.starbar .btn{min-height:36px;padding:6px 12px;font-size:14px}
+.dhead{gap:8px}.dhead>div:first-child{flex:1;min-width:0}
+.starbtn svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.starbtn.on svg{fill:#f6c90e;stroke:#c9a200}
