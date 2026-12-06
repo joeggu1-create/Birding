@@ -2,7 +2,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebas
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 import { getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, collection, doc, setDoc, deleteDoc, onSnapshot, getDocs, getDocsFromCache } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 import { getStorage, ref as sref, uploadBytesResumable, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-storage.js";
-import { firebaseConfig } from "./config.js?v=28";
+import { firebaseConfig } from "./config.js?v=29";
 
 const fb = initializeApp(firebaseConfig);
 const auth = getAuth(fb), st = getStorage(fb);
@@ -303,6 +303,8 @@ function upErrText(e, f) {
   if (/Bildformat/.test(m)) return 'Bildformat wird nicht unterstützt';
   return c || m || 'unbekannter Fehler';
 }
+// Antwort des Servers (hilft bei der Fehlersuche)
+function srvMsg(e) { try { const r = e && e.customData && e.customData.serverResponse; if (!r) return ''; let m = r; try { const j = JSON.parse(r); m = (j.error && (j.error.message || j.error.status)) || r } catch (x) {} return ' – Server: ' + String(m).replace(/\s+/g, ' ').slice(0, 160) } catch (x) { return '' } }
 const upErrBy = {}; // Fehler pro Art, damit sie beim Öffnen der Art sichtbar sind
 function showUpErr(id) { const l = upErrBy[id]; if (!l || !l.length) return;
   $('#busy').innerHTML = `<span class="errtxt">Nicht hochgeladen:</span> ${l.map(x => esc(x)).join(' · ')}`; }
@@ -348,7 +350,7 @@ async function runUploads() {
       photos[s.id] = p; bg(savePh(s.id, p)); okNames.push(s.name);
       if (cur && cur.id === s.id) { sel = id; fillDetail() } render();
       if (tb) preloaded.set(thumbUrl, Promise.resolve(true));
-    } catch (e) { const t = `${f.name || 'Foto'}: ${upErrText(e, f)} [${f.type || 'ohne Typ'}, ${(f.size / 1048576).toFixed(1)} MB${e && e.code ? ', ' + e.code : ''}]`; upErr.push({ sp: s, t }); (upErrBy[s.id] = upErrBy[s.id] || []).push(t) }
+    } catch (e) { const t = `${f.name || 'Foto'}: ${upErrText(e, f)} [${f.type || 'ohne Typ'}, ${(f.size / 1048576).toFixed(1)} MB${e && e.code ? ', ' + e.code : ''}]${srvMsg(e)}`; upErr.push({ sp: s, t }); (upErrBy[s.id] = upErrBy[s.id] || []).push(t) }
     upDone++;
   }
   upRun = false; upUI(null, 0);
